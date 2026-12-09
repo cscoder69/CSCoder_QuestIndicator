@@ -2517,9 +2517,6 @@ function ShowDebug()
 		if isLoaded and isLoaded(name) then others[#others + 1] = name end
 	end
 	Add("addons", #others > 0 and table.concat(others, ",") or "none")
-	local errors = root.lastErrors or {}
-	Add("errors", #errors)
-	for i = #errors, math.max(1, #errors - 2), -1 do parts[#parts + 1] = "err" .. i .. "=" .. errors[i] end
 	OpenShareWindow("copy", L.DEBUG_TITLE, L.DEBUG_HINT, "CQI-DEBUG " .. table.concat(parts, " | "))
 end
 
@@ -3282,18 +3279,10 @@ events:SetScript("OnEvent", function(_, event, arg1)
 		LoadSavedVariables()
 		L = BuildLocale(root.language)
 		BuildPanel()
-		if geterrorhandler and seterrorhandler then
-			local previous = geterrorhandler()
-			seterrorhandler(function(message, ...)
-				if type(message) == "string" and message:find(ADDON, 1, true) then
-					root.lastErrors = root.lastErrors or {}
-					local line = (date and date("%H:%M ") or "") .. message:gsub("[\r\n|]+", " "):sub(1, 300)
-					table.insert(root.lastErrors, line)
-					while #root.lastErrors > 10 do table.remove(root.lastErrors, 1) end
-				end
-				if previous then return previous(message, ...) end
-			end)
-		end
+		-- (no error handler of our own any more: wrapping the game's handler tainted every error it showed,
+		-- and in battlegrounds, where values are secret, the game's chat and error code then failed on them
+		-- and raised new errors through it again, endlessly. Old saves' list of errors is dropped.)
+		root.lastErrors = nil
 		return
 	end
 	if not db then return end

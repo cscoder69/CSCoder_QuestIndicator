@@ -1,5 +1,9 @@
 # CS.Coder - Quest Indicator
 
+## v1.2.11
+
+- **Fix: endless errors in battlegrounds.** Entering a battleground, errors kept repeating until you typed /reload. The cause was this addon: to keep its own errors for `/cqi debug` it wrapped the game's error handler, which every error in the game passes through. That made the game treat its own error and chat code as touched by an addon ("tainted"). Battlegrounds hide many values from addons ("secret values"), and that tainted code then failed on them and raised a new error, which went through the wrapper again, over and over. The wrapper is gone, so `/cqi debug` no longer lists recent errors; nothing else changes.
+
 ## v1.2.10
 
 - **Each character has its own profile**, named after it ("Name - Realm"): changes on one character no longer change the others. On update, every character that shared the "Default" profile gets its own copy of it, so nothing looks different. New characters start from "Default" when it exists, otherwise from the default settings. To share settings again, pick the same profile under Profiles > Existing Profiles.

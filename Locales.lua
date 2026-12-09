@@ -1387,3 +1387,18 @@ do
 		locales[code].NEWS_TEXT = B .. text .. "\n" .. locales[code].NEWS_TEXT
 	end
 end
+
+-- What's new 1.2.11: the endless errors in battlegrounds, first in the list.
+do
+	local news1211 = {
+		enUS = "Fix: in battlegrounds, errors kept repeating until you reloaded. The addon wrapped the game's error handler (to keep its own errors for /cqi debug), so the game treated its error and chat code as touched by an addon; with the hidden values of battlegrounds that code then failed and raised new errors, over and over. That wrapper is gone.",
+		ptBR = "Correção: nos campos de batalha, erros ficavam se repetindo até dar /reload. O addon envolvia o tratador de erros do jogo (para guardar os próprios erros no /cqi debug), e o jogo passava a ver o código de erros e do chat como mexido por um addon; com os valores ocultos dos campos de batalha, esse código falhava e gerava erros novos, sem parar. Isso foi removido.",
+		esES = "Corrección: en los campos de batalla, los errores se repetían hasta recargar. El addon envolvía el gestor de errores del juego (para guardar sus propios errores en /cqi debug), y el juego trataba su código de errores y del chat como tocado por un addon; con los valores ocultos de los campos de batalla ese código fallaba y generaba errores nuevos, sin parar. Eso se ha eliminado.",
+		deDE = "Korrektur: In Schlachtfeldern wiederholten sich Fehler, bis man neu lud. Das Addon umhüllte die Fehlerbehandlung des Spiels (um eigene Fehler für /cqi debug zu speichern), wodurch das Spiel seinen Fehler- und Chatcode als von einem Addon berührt ansah; mit den verborgenen Werten der Schlachtfelder schlug dieser Code fehl und erzeugte immer neue Fehler. Das wurde entfernt.",
+		frFR = "Correction : en champ de bataille, des erreurs se répétaient jusqu'au rechargement. L'addon enveloppait le gestionnaire d'erreurs du jeu (pour garder ses propres erreurs pour /cqi debug), et le jeu considérait son code d'erreurs et de discussion comme touché par un addon ; avec les valeurs cachées des champs de bataille, ce code échouait et créait de nouvelles erreurs, sans fin. C'est supprimé.",
+		itIT = "Correzione: nei campi di battaglia gli errori si ripetevano finché non si ricaricava. L'addon avvolgeva il gestore degli errori del gioco (per conservare i propri errori per /cqi debug), e il gioco considerava il suo codice degli errori e della chat come toccato da un addon; con i valori nascosti dei campi di battaglia quel codice falliva e generava nuovi errori, senza fine. È stato rimosso.",
+	}
+	for code, text in pairs(news1211) do
+		locales[code].NEWS_TEXT = B .. text .. "\n" .. locales[code].NEWS_TEXT
+	end
+end

@@ -185,10 +185,11 @@ live in game after `/reload`. Second dev PC (notebook, set up 2026-11-11): sourc
   helpers must go into existing tables (`questLog.FromName`, `cvarGuard.gateOpened`, `Hidden`) or
   `do ... end` blocks.
 - **Bug reports (v1.2.3, released 2026-11-10):** `/cqi debug` (`ShowDebug`: versions, client, language, main switches,
-  instance, plate cvars, other quest/nameplate addons, last errors) and a "Report a bug" button
-  (issues URL), both in the copy window (`OpenShareWindow("copy", title, hint, text)`). Errors that
-  mention the addon are kept in `root.lastErrors` (last 10) by a wrapper around the current error
-  handler, which still receives every error.
+  instance, plate cvars, other quest/nameplate addons) and a "Report a bug" button
+  (issues URL), both in the copy window (`OpenShareWindow("copy", title, hint, text)`).
+  **Never wrap the game's error handler again** (removed 2026-12-08): the wrapper that kept
+  `root.lastErrors` tainted every error the game showed; in battlegrounds (secret values) the game's
+  chat/error code then failed and raised new errors through it, endlessly (user had to /reload every BG).
 - **Two quests, one mob (v1.2.3 fix, user's tester plays with many quests):** when
   `UnitIsRelatedToActiveQuest` says yes but the tooltip lists only finished quests, the mob is
   marked anyway: with the count of an open objective that names it, or with no count. TO VERIFY in
@@ -264,6 +265,7 @@ whether the mock is missing an API (e.g. it once returned nil for `GetHighlightT
   tooltip fallback cached per GUID, /cqi why.
 - 1.2.9 (2026-11-15): shared CS.Coder minimap button (menu with each addon's icon), new logo.
 - 1.2.10 (2026-11-20): each character gets its own profile by default (old shared "Default" copied per character).
+- 1.2.11 (2026-12-08): endless errors in battlegrounds fixed: the error-handler wrapper (root.lastErrors) removed.
 - 1.2.6 (2026-11-11): modern APIs only (deprecated fallbacks removed for the Reddit code audit);
   README badges/screenshots, new CurseForge page. The CurseForge app had replaced the dev junction
   with its v1.2.5 copy after a power cut: keep this addon unmanaged in the app on dev PCs.

@@ -146,14 +146,8 @@ try("slash open", env.SlashCmdList.CSCODERQUESTINDICATOR, "")
 try("slash setup", env.SlashCmdList.CSCODERQUESTINDICATOR, "setup")
 try("slash news", env.SlashCmdList.CSCODERQUESTINDICATOR, "news")
 try("slash debug", env.SlashCmdList.CSCODERQUESTINDICATOR, "debug")
--- An error from this addon is kept for /cqi debug and still reaches the game's handler.
-if rawget(env, "_handler") then
-	try("error handler", env._handler, "Interface/AddOns/CSCoder_QuestIndicator/CSCoder_QuestIndicator.lua:1: test error")
-	try("error handler", env._handler, "Interface/AddOns/OtherAddon/x.lua:1: not ours")
-	local kept = env.CSCoderQuestIndicatorDB.lastErrors or {}
-	print("errors kept for debug:", #kept, "| passed on to the game:", gameHandled)
-	try("slash debug with errors", env.SlashCmdList.CSCODERQUESTINDICATOR, "debug")
-end
+-- The addon must not wrap the game's error handler (it tainted every error, endless in battlegrounds).
+print("error handler wrapped:", rawget(env, "_handler") ~= nil)
 print("setup seen:", env.CSCoderQuestIndicatorDB.setupSeen["Tester - Realm"])
 
 -- /cqi plate on a fake target plate drawn at 0.8 distance scale: the saved size must be the
