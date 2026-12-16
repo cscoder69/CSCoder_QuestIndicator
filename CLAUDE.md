@@ -174,6 +174,15 @@ live in game after `/reload`. Second dev PC (notebook, set up 2026-11-11): sourc
   `f.questLevel`. `PLAYER_LEVEL_UP` restyles (`ApplyLook` after 1 s). Mobs marked without a known
   quest get no level. Behavior section (COL1, under Hide while fighting) and the setup guide's new
   page 4 "Combat and warnings" (`WIZ_EXTRA_*`, both options; "What to show" is back to 5 checks).
+- **Bag for loot quests** (`lootIcon`, OFF by default, `lootStyle` = "loot/bag_*"; asked on CurseForge by D_Frankz, "like Questie", built 2026-12-16):
+  mobs whose open objective asks for an item show a bag instead of the icon (mobs only, not quest objects).
+  The quest log scan keeps unfinished `objective.type == "item"` objectives in `questLog.lootKeys` by
+  `questLog.Key` (lower case, no count/punctuation: the tooltip's "- 0/5 Wolf Hide" meets the log's "Wolf Hide: 0/5");
+  `QuestStateFromLines` returns the open line as a 4th value, detection returns `loot` as a 5th
+  (`FromTitle` via `questLog.IsLoot`, `FromName` from the objective, `FromQuestie` from `objective.Type == "item"`).
+  8 bags in icon category "loot" (`tools/make_bags.py` draws them in code, preview `media/loot_icons.png`;
+  they also appear as normal styles in the picker). Icon section: switch + picker (COL2). TO VERIFY in game:
+  that Forever fills `objective.type` and Questie's `objective.Type`.
 - **Party rows:** in a group the tooltip lists each member's objectives under a `QuestPlayer` row;
   `QuestStateFromLines` skips rows whose guid isn't the player's.
 - **Performance (2026-11-11):** quest-log events are batched (`later.questLog`, 0.1 s, one rebuild
@@ -267,6 +276,7 @@ whether the mock is missing an API (e.g. it once returned nil for `GetHighlightT
 - 1.2.10 (2026-11-20): each character gets its own profile by default (old shared "Default" copied per character).
 - 1.2.11 (2026-12-08): endless errors in battlegrounds fixed: the error-handler wrapper (root.lastErrors) removed.
 - 1.2.12 (2026-12-16): quest items' icon again: Forever 1.60.1.71427 answers UnitExists("softinteract") false for objects (UnitName still names them): `Hidden.Exists`, `Hidden.IsObject` (GUID "GameObject-"). Reported on CurseForge.
+- 1.2.13 (2026-12-16): "Bag for loot quests" option (off by default) with 8 bag icons drawn by tools/make_bags.py (D_Frankz's suggestion).
 - 1.2.6 (2026-11-11): modern APIs only (deprecated fallbacks removed for the Reddit code audit);
   README badges/screenshots, new CurseForge page. The CurseForge app had replaced the dev junction
   with its v1.2.5 copy after a power cut: keep this addon unmanaged in the app on dev PCs.

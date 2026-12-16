@@ -18,6 +18,7 @@ local function newObject(kind)
 			elseif k == "GetScript" then return self._scripts[a[1]]
 			elseif k:match("^Create") or k == "GetHighlightTexture" then return newObject(k)
 			elseif k == "SetText" then self._text = a[1]
+			elseif k == "SetTexture" then self._texture = a[1]
 			elseif k == "GetText" then return self._text
 			elseif k == "SetShown" then self._shown = a[1]
 			elseif k == "Show" then self._shown = true
@@ -420,6 +421,39 @@ do
 	print("level: green per gap 1/2/3/4/10", table.concat(shades, " "))
 	print("level: shades step down, full red from 4", shades[1] == 1 and shades[2] < 1 and shades[3] < shades[2]
 		and shades[4] < shades[3] and shades[5] == shades[4])
+
+	-- "Bag for loot quests": the tooltip's open objective ("- 1/5 Bundle of Hides") is an item
+	-- objective in the quest log ("Bundle of Hides: 1/5", type "item") -> the chosen bag; a kill
+	-- objective keeps the icon; option off -> the icon.
+	local savedObjectives = env.C_QuestLog.GetQuestObjectives
+	profile.lootIcon, profile.lootStyle = true, "loot/bag_red"
+	local objType = "item"
+	env.C_QuestLog.GetQuestIDForLogIndex = function() return 101 end
+	env.C_QuestLog.GetQuestObjectives = function() return { { text = "Bundle of Hides: 1/5", type = objType, finished = false } } end
+	env.C_TooltipInfo = { GetUnit = function()
+		return { lines = { { type = 17, leftText = "Quest A" }, { type = 8, leftText = "- 1/5 Bundle of Hides", completed = false } } }
+	end }
+	local function MobTexture()
+		try("loot plate", eventFrame._scripts.OnEvent, eventFrame, "NAME_PLATE_UNIT_REMOVED", "nameplate1")
+		try("loot plate", eventFrame._scripts.OnEvent, eventFrame, "NAME_PLATE_UNIT_ADDED", "nameplate1")
+		for _, f in ipairs(frames) do
+			if rawget(f, "unit") == "nameplate1" and f._shown then
+				local icon = rawget(f, "icon")
+				return tostring(icon and rawget(icon, "_texture"))
+			end
+		end
+		return "none"
+	end
+	try("loot log", eventFrame._scripts.OnEvent, eventFrame, "QUEST_LOG_UPDATE")
+	print("loot: item objective -> bag", MobTexture():find("bag_red") ~= nil)
+	objType = "monster"
+	try("loot log", eventFrame._scripts.OnEvent, eventFrame, "QUEST_LOG_UPDATE")
+	print("loot: kill objective -> own icon", MobTexture():find("bag_") == nil)
+	objType = "item"
+	try("loot log", eventFrame._scripts.OnEvent, eventFrame, "QUEST_LOG_UPDATE")
+	profile.lootIcon = false
+	print("loot: option off -> own icon", MobTexture():find("bag_") == nil)
+	env.C_QuestLog.GetQuestObjectives = savedObjectives
 
 	-- A quest object as the interaction soft target: WoW Forever (client 1.60.1.71427) answers
 	-- UnitExists("softinteract") false for it while UnitName names it (a player's report: Elune's

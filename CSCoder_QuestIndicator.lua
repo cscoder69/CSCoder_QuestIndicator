@@ -44,6 +44,8 @@ local DEFAULTS = {
 	glowAlpha = 0.55,    -- glow intensity
 	objectOwnLook = false, -- quest items use the object* look below instead of the mobs' one
 	objectStyle = "standard/classic_gold", -- their icon
+	lootIcon = false,    -- a bag instead of the icon on mobs that drop an item for your quest
+	lootStyle = "loot/bag_leather", -- that bag
 	objectBounce = true,  -- their float
 	objectGlow = false,   -- their glow
 	colorByType = true,  -- daily/repeatable in blue, group/elite in red
@@ -84,6 +86,8 @@ local ICON_CATEGORIES = {
 		"gear", "crystal", "leaves", "arcane", "stone" } },
 	{ key = "states", sample = "states/highlight", icons = { "highlight", "ring", "signal", "orbit", "white", "alert",
 		"fire", "bright", "inactive", "blocked", "hourglass", "refresh" } },
+	{ key = "loot", sample = "loot/bag_leather", icons = { "bag_leather", "bag_red", "bag_blue", "bag_green",
+		"bag_purple", "bag_gold", "bag_plain", "bag_circle" } },  -- (tools/make_bags.py draws them)
 }
 local VALID_STYLE = {}
 for _, category in ipairs(ICON_CATEGORIES) do
@@ -101,6 +105,7 @@ for _, family in ipairs({
 	{ prefix = "standard/", names = { "yellow", "blue", "red", "green", "purple", "orange" } },
 	{ prefix = "standard/circle_", names = { "yellow", "blue", "red", "green", "purple" } },
 	{ prefix = "standard/shield_", names = { "yellow", "blue", "red" } },
+	{ prefix = "loot/bag_", names = { "leather", "red", "blue", "green", "purple", "gold" } },
 }) do
 	for _, name in ipairs(family.names) do
 		KIND_SIBLING[family.prefix .. name] = { daily = family.prefix .. "blue", group = family.prefix .. "red" }
@@ -335,13 +340,13 @@ local function QuestStateFromLines(lines)
 		elseif objectiveType and lineType == objectiveType then
 			if not others then
 				sawQuest = true
-				if completed == false then return true, title, ProgressText(text) end
-				if completed == nil and ProgressUnfinished(text) then return true, title, ProgressText(text) end
+				if completed == false then return true, title, ProgressText(text), text end
+				if completed == nil and ProgressUnfinished(text) then return true, title, ProgressText(text), text end
 			end
 		elseif (titleType and lineType == titleType) or quests.kindByTitle[text] then
 			sawQuest, title, others = true, text, false
 		elseif sawQuest and not others and ProgressUnfinished(text) then
-			return true, title, ProgressText(text)
+			return true, title, ProgressText(text), text
 		end
 	end
 	if sawQuest then return false, title end
@@ -373,9 +378,9 @@ local function ByTooltipScan(unit)
 		local fs = _G[ADDON .. "ScannerTextLeft" .. i]
 		scanLines[#scanLines + 1] = fs and fs:GetText() or ""
 	end
-	local state, title, progress = QuestStateFromLines(scanLines)
+	local state, title, progress, line = QuestStateFromLines(scanLines)
 	if state == Hidden.UNKNOWN then return Hidden.UNKNOWN end
-	return state == true, title, progress
+	return state == true, title, progress, line
 end
 
 -- Unfinished objectives from the quest log, rebuilt on QUEST_LOG_UPDATE.
@@ -384,7 +389,23 @@ local objectiveTexts = {} -- { text = lower case objective, kind = quest kind }
 -- summary) and when an objective last finished (icons that stop being needed right after show
 -- the check mark).
 -- scanned: per mob GUID, what the drawn tooltip showed (see IsQuestMob), until the log changes.
-local questLog = { summary = {}, completedAt = -100, byName = {}, scanned = {} }
+-- lootKeys: the open objectives that ask for an item ("Wolf Hide: 2/5"), by questLog.Key.
+local questLog = { summary = {}, completedAt = -100, byName = {}, scanned = {}, lootKeys = {} }
+
+-- An objective's words without its count or punctuation, so the tooltip's "- 0/5 Wolf Hide" and the
+-- quest log's "Wolf Hide: 0/5" meet: "wolf hide".
+function questLog.Key(text)
+	if Hidden.Value(text) or type(text) ~= "string" then return nil end
+	text = text:lower():gsub("%d+%s*/%s*%d+", ""):gsub("%d+%%", ""):gsub("[%-:%.,%(%)%[%]]", " ")
+	return (text:gsub("%s+", " "):match("^%s*(.-)%s*$"))
+end
+
+-- Whether a tooltip's objective line asks for an item (a drop): true, false, or nil when unknown.
+function questLog.IsLoot(line)
+	local key = questLog.Key(line)
+	if not key or key == "" then return nil end
+	return questLog.lootKeys[key] or false
+end
 
 -- A name found in an unfinished objective ("Kobold Vermin slain: 3/10", "Crate of Supplies:
 -- 1/4"): its quest kind and progress.
@@ -399,20 +420,20 @@ local function ObjectiveKindForName(name)
 		known = false
 		for _, objective in ipairs(objectiveTexts) do
 			if objective.text:find(name, 1, true) then
-				known = { kind = objective.kind, progress = ProgressText(objective.text), level = objective.level }
+				known = { kind = objective.kind, progress = ProgressText(objective.text), level = objective.level, loot = objective.loot }
 				break
 			end
 		end
 		questLog.byName[name] = known
 	end
-	if known then return known.kind, known.progress, known.level end
+	if known then return known.kind, known.progress, known.level, known.loot end
 	return nil
 end
 
 -- The unit's name in an unfinished objective of the quest log: needed?, kind, progress, level.
 function questLog.FromName(unit)
-	local kind, progress, level = ObjectiveKindForName((UnitName(unit)))
-	return kind ~= nil, kind, progress, level
+	local kind, progress, level, loot = ObjectiveKindForName((UnitName(unit)))
+	return kind ~= nil, kind, progress, level, loot
 end
 
 -- Questie as a helper, never a replacement: the game's answers always come first and a "no" from
@@ -448,7 +469,7 @@ do
 				if not objective.Completed then
 					local have, need = tonumber(objective.Collected), tonumber(objective.Needed)
 					local progress = (have and need and need > 0) and (have .. "/" .. need) or nil
-					return quests.kindByID[quest], progress, quests.levelByID[quest]
+					return quests.kindByID[quest], progress, quests.levelByID[quest], objective.Type == "item"
 				end
 			end
 		end
@@ -463,20 +484,21 @@ do
 		local kind, id = guid:match("^(%a+)%-%d+%-%d+%-%d+%-%d+%-(%d+)")
 		local prefix = (kind == "Creature" or kind == "Vehicle") and "m_" or (kind == "GameObject" and "o_")
 		if not (prefix and id) then return nil end
-		local ok, questKind, progress, level = pcall(Read, prefix .. id)
-		if ok and questKind then return true, questKind, progress, tonumber(level) end
+		local ok, questKind, progress, level, loot = pcall(Read, prefix .. id)
+		if ok and questKind then return true, questKind, progress, tonumber(level), loot end
 		return nil
 	end
 end
 
--- Needed, with the quest kind, progress and level of the quest named by a tooltip title.
-function questLog.FromTitle(title, progress)
+-- Needed, with the quest kind, progress and level of the quest named by a tooltip title, and whether
+-- its open objective line asks for an item.
+function questLog.FromTitle(title, progress, line)
 	local kind, level = KindOf(title)
-	return true, kind, progress, level
+	return true, kind, progress, level, questLog.IsLoot(line)
 end
 
 -- Returns: still needed? (Hidden.UNKNOWN while the game hides the data), quest kind, progress
--- text, quest level (nil when unknown).
+-- text, quest level (nil when unknown), loot (the objective asks for an item it drops).
 local function IsQuestMob(unit)
 	if not UnitExists(unit) or UnitIsPlayer(unit) or UnitIsDead(unit) then return false end
 	if UnitIsFriend("player", unit) and not UnitCanAttack("player", unit) then return false end
@@ -486,12 +508,12 @@ local function IsQuestMob(unit)
 		if ok then related = value end
 	end
 	if Hidden.Value(related) then return Hidden.UNKNOWN end
-	local state, title, progress = ByTooltipInfo(unit)
+	local state, title, progress, line = ByTooltipInfo(unit)
 	if state == Hidden.UNKNOWN then return Hidden.UNKNOWN end
 	-- The tooltip lists one of OUR open objectives: marked, whatever the API says. WoW Forever
 	-- answers "not related" for some mobs whose quest item is a drop (user's Strider young with
 	-- "Moa a quem moer - 0/5 Carne de Moa" in its tooltip, 2026-11-11), so the tooltip wins.
-	if state == true then return questLog.FromTitle(title, progress) end
+	if state == true then return questLog.FromTitle(title, progress, line) end
 	if related == false then
 		-- On WoW Forever some mobs' quest lines are only in the DRAWN tooltip, not in its data
 		-- (the user's Strider young: "Moa a quem moer - 0/5 Carne de Moa" on screen, no icon).
@@ -501,12 +523,12 @@ local function IsQuestMob(unit)
 			if Hidden.Value(guid) or type(guid) ~= "string" then guid = nil end
 			local cached = guid and questLog.scanned[guid]
 			if cached == nil then
-				local scanned, scannedTitle, scannedProgress = ByTooltipScan(unit)
+				local scanned, scannedTitle, scannedProgress, scannedLine = ByTooltipScan(unit)
 				if scanned == Hidden.UNKNOWN then return Hidden.UNKNOWN end
-				cached = scanned and { scannedTitle, scannedProgress } or false
+				cached = scanned and { scannedTitle, scannedProgress, scannedLine } or false
 				if guid then questLog.scanned[guid] = cached end
 			end
-			if cached then return questLog.FromTitle(cached[1], cached[2]) end
+			if cached then return questLog.FromTitle(cached[1], cached[2], cached[3]) end
 		end
 		-- Otherwise the game's "no" stands: nothing else (quest log names, Questie) overrules it.
 		return false
@@ -516,10 +538,10 @@ local function IsQuestMob(unit)
 		-- needs it without showing in the tooltip (often a drop). Its name in an unfinished
 		-- objective of the quest log gives that quest's count; Questie (if loaded) knows drops by
 		-- their mob even when the item is named nothing like it.
-		local found, kind, extra, level = questLog.FromName(unit)
-		if found then return true, kind, extra, level end
-		found, kind, extra, level = questLog.FromQuestie(unit)
-		if found then return true, kind, extra, level end
+		local found, kind, extra, level, loot = questLog.FromName(unit)
+		if found then return true, kind, extra, level, loot end
+		found, kind, extra, level, loot = questLog.FromQuestie(unit)
+		if found then return true, kind, extra, level, loot end
 		-- No objective names it (an item with another name): trust the game and mark the mob,
 		-- without a count. Players who collect many quests hit this often; a missing mark
 		-- is worse than a count we can't know.
@@ -528,12 +550,12 @@ local function IsQuestMob(unit)
 	-- No answer from the game (older clients). The tooltip's quests are done: another quest may
 	-- still name this mob.
 	if state == false then return questLog.FromName(unit) end
-	local scanned, scannedTitle, scannedProgress = ByTooltipScan(unit)
+	local scanned, scannedTitle, scannedProgress, scannedLine = ByTooltipScan(unit)
 	if scanned == Hidden.UNKNOWN then return Hidden.UNKNOWN end
-	if scanned then return questLog.FromTitle(scannedTitle, scannedProgress) end
+	if scanned then return questLog.FromTitle(scannedTitle, scannedProgress, scannedLine) end
 	-- Last resort, for clients whose tooltips show no quest lines: Questie, then the quest log.
-	local found, kind, extra, level = questLog.FromQuestie(unit)
-	if found then return true, kind, extra, level end
+	local found, kind, extra, level, loot = questLog.FromQuestie(unit)
+	if found then return true, kind, extra, level, loot end
 	return questLog.FromName(unit)
 end
 
@@ -586,6 +608,7 @@ local function StyleIcon(f)
 	-- Texture and tint: with "color by quest type" the coloured styles swap to their blue/red
 	-- sibling and the others are tinted.
 	local style, tint = Look(f, "style"), nil
+	if f.loot and db.lootIcon and not f.isObject then style = db.lootStyle end -- "Bag for loot quests"
 	local kind = f.kind or "normal"
 	if db.colorByType and KIND_TINT[kind] then
 		local sibling = KIND_SIBLING[style]
@@ -764,13 +787,14 @@ local function CreateIcon()
 	return f
 end
 
-local function ShowIcon(unit, plate, kind, progress, level)
+local function ShowIcon(unit, plate, kind, progress, level, loot)
 	kind = kind or "normal"
+	loot = loot and true or false
 	local f = icons[unit]
 	if f then
 		if f.completing then return end
-		if f.kind ~= kind or f.progressValue ~= progress or f.questLevel ~= level then
-			f.questLevel = level
+		if f.kind ~= kind or f.progressValue ~= progress or f.questLevel ~= level or f.loot ~= loot then
+			f.questLevel, f.loot = level, loot
 			local before = tonumber(tostring(f.progressValue):match("%d+"))
 			local now = tonumber(tostring(progress):match("%d+"))
 			f.kind, f.progressValue = kind, progress
@@ -784,7 +808,7 @@ local function ShowIcon(unit, plate, kind, progress, level)
 	end
 	f = table.remove(pool) or CreateIcon()
 	icons[unit] = f
-	f.unit, f.isObject, f.kind, f.progressValue, f.questLevel = unit, unit == SOFT, kind, progress, level
+	f.unit, f.isObject, f.kind, f.progressValue, f.questLevel, f.loot = unit, unit == SOFT, kind, progress, level, loot
 	f:SetParent(plate)
 	f:SetFrameStrata("LOW")
 	AnchorIcon(f, plate)
@@ -860,7 +884,7 @@ end
 local function Refresh(unit)
 	local plate = UsablePlate(unit)
 	if db.active and db.enabled and plate and not InstanceHidden() then
-		local needed, kind, progress, level = IsQuestMob(unit)
+		local needed, kind, progress, level, loot = IsQuestMob(unit)
 		if needed == Hidden.UNKNOWN then return end -- hidden by the game for now: leave the icon as it is
 		-- "Hide while fighting it": the mob has you on its threat list. Not a check mark: it isn't
 		-- done. If it survives (you run, it resets) the threat ends and the icon comes back.
@@ -868,7 +892,7 @@ local function Refresh(unit)
 			local ok, threat = pcall(UnitThreatSituation, "player", unit)
 			if ok and not Hidden.Value(threat) and threat ~= nil then HideIcon(unit) return end
 		end
-		if needed then ShowIcon(unit, plate, kind, progress, level) return end
+		if needed then ShowIcon(unit, plate, kind, progress, level, loot) return end
 		if not UnitIsDead(unit) then HideOrComplete(unit) return end
 	end
 	HideIcon(unit)
@@ -969,6 +993,7 @@ function RebuildObjectiveTexts()
 	wipe(objectiveTexts)
 	wipe(questLog.byName)
 	wipe(questLog.scanned)
+	wipe(questLog.lootKeys)
 	if not (C_QuestLog and C_QuestLog.GetQuestObjectives) then return end
 	-- An objective that was unfinished on the last scan and is finished now plays the sound
 	-- (once per scan); a quest whose last objective just finished is announced as ready.
@@ -987,7 +1012,9 @@ function RebuildObjectiveTexts()
 		for index, objective in ipairs(objectives or {}) do
 			local finished = objective.finished and true or false
 			if objective.text and not finished then
-				objectiveTexts[#objectiveTexts + 1] = { text = objective.text:lower(), kind = quests.kindByID[questID] or "normal", level = quests.levelByID[questID] }
+				local loot = objective.type == "item"  -- (the game's objective types: monster, item, object, event...)
+				objectiveTexts[#objectiveTexts + 1] = { text = objective.text:lower(), kind = quests.kindByID[questID] or "normal", level = quests.levelByID[questID], loot = loot }
+				if loot then questLog.lootKeys[questLog.Key(objective.text) or ""] = true end
 				open = open or {}
 				open[#open + 1] = objective.text
 			end
@@ -1137,6 +1164,7 @@ local function FillDefaults(profile)
 	profile.questPickup, profile.questPickupMode, profile.questPickupRepeatable, profile.questTurnIn = nil, nil, nil, nil
 	profile.style = OLD_STYLES[profile.style] or profile.style
 	if not VALID_STYLE[profile.style] then profile.style = DEFAULT_STYLE end
+	if not VALID_STYLE[profile.lootStyle] then profile.lootStyle = DEFAULTS.lootStyle end
 	if not QUEST_SOUNDS[profile.soundChoice] then profile.soundChoice = DEFAULTS.soundChoice end
 	for _, key in ipairs({ "anchor", "objectAnchor" }) do
 		if not ICON_ANCHORS[profile[key]] then profile[key] = "top" end
@@ -1775,7 +1803,7 @@ end
 local function BuildIconPicker()
 	local backdrop = BackdropTemplateMixin and "BackdropTemplate" or nil
 	local f = CreateFrame("Frame", ADDON .. "IconPicker", UIParent, backdrop)
-	f:SetSize(212 + PICKER_COLUMNS * PICKER_CELL + 24, 226)
+	f:SetSize(212 + PICKER_COLUMNS * PICKER_CELL + 24, 40 + #ICON_CATEGORIES * 54 + 16) -- (one button per category on the left)
 	f:SetFrameStrata("FULLSCREEN_DIALOG")
 	f:SetClampedToScreen(true)
 	f:EnableMouse(true)
@@ -2117,7 +2145,7 @@ local PREVIEW_WIDTH, PREVIEW_HEIGHT = 400, 400 -- the preview window: room for a
 local DISPLAY_KEYS = { "active", "enabled", "objects", "anchor", "scale", "offsetX", "offset",
 	"objectAnchor", "objectScale", "objectOffsetX", "objectOffset" }
 local ICON_KEYS = { "style", "bounce", "bounceHeight", "bounceSpeed", "glow", "glowAlpha",
-	"objectOwnLook", "objectStyle", "objectBounce", "objectGlow" }
+	"objectOwnLook", "objectStyle", "objectBounce", "objectGlow", "lootIcon", "lootStyle" }
 local PROGRESS_KEYS = { "progress", "objectProgress", "progressPulse", "progressAttach", "progressFloat", "progressSize", "progressFont",
 	"progressOutline", "progressColor", "progressFormat", "progressShadow", "progressX", "progressY" }
 local BEHAVIOR_KEYS = { "colorByType", "combat", "minimap", "minimapAngle", "sound", "soundChoice",
@@ -2153,6 +2181,7 @@ function On.MobsOn() return db.active and db.enabled end
 function On.ItemsOn() return db.active and db.objects end
 function On.AnyIconOn() return db.active and (db.enabled or db.objects) end
 function On.ItemLookOn() return On.ItemsOn() and db.objectOwnLook end
+function On.LootOn() return On.MobsOn() and db.lootIcon end
 function On.AnyFloat() return db.bounce or (db.objectOwnLook and db.objectBounce) end
 function On.AnyGlow() return db.glow or (db.objectOwnLook and db.objectGlow) end
 function On.FloatOn() return On.AnyIconOn() and On.AnyFloat() end
@@ -2274,6 +2303,11 @@ local function BuildIconTab(tab)
 	Gate(On.ItemLookOn, AddIconPicker(tab, COL1 + 4, y - 50, "objectStyle"))
 	GateCheck(On.ItemLookOn, AddCheck(tab, "FLOAT", nil, "objectBounce", COL2, y - 48))
 	GateCheck(On.ItemLookOn, AddCheck(tab, "GLOW_SECTION", nil, "objectGlow", COL2, y - 80))
+
+	-- Mobs that drop an item for your quest can show a bag instead (off by default).
+	y = y - 130
+	GateCheck(On.MobsOn, AddCheck(tab, "LOOT_ICON", "LOOT_ICON_TIP", "lootIcon", COL1, y))
+	Gate(On.LootOn, AddIconPicker(tab, COL2 + 4, y + 2, "lootStyle"))
 end
 
 local function BuildBehaviorTab(tab)
@@ -2620,7 +2654,7 @@ end
 -- TOP right under its heading.
 local SETTINGS_SECTIONS = {
 	{ key = "TAB_DISPLAY", build = BuildDisplayTab, height = 258 },
-	{ key = "TAB_ICON", build = BuildIconTab, height = 312 },
+	{ key = "TAB_ICON", build = BuildIconTab, height = 372 },
 	{ key = "TAB_PROGRESS", build = BuildProgressTab, height = 340 },
 	{ key = "TAB_BEHAVIOR", build = BuildBehaviorTab, height = 388 },
 }

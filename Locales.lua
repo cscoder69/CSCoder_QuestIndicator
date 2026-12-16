@@ -1417,3 +1417,99 @@ do
 		locales[code].NEWS_TEXT = B .. text .. "\n" .. locales[code].NEWS_TEXT
 	end
 end
+
+-- The loot bag (1.2.13): its option, its icons' names and what's new, first in the list.
+do
+	local loot = {
+		enUS = {
+			LOOT_ICON = "Bag for loot quests",
+			LOOT_ICON_TIP = "Mobs that drop an item for your quest (\"Wolf Hide: 2/5\") show a bag instead of your icon. Mobs you only need to kill keep your icon.",
+			ICONCAT_loot = "Loot bags",
+			ICON_bag_leather = "Leather bag",
+			ICON_bag_red = "Red bag",
+			ICON_bag_blue = "Blue bag",
+			ICON_bag_green = "Green bag",
+			ICON_bag_purple = "Purple bag",
+			ICON_bag_gold = "Gold bag",
+			ICON_bag_plain = "Plain bag",
+			ICON_bag_circle = "Bag in a circle",
+			news = "New option \"Bag for loot quests\" (Icon section, off by default): mobs that drop an item for your quest show a bag, with 8 bag icons to pick from.",
+		},
+		ptBR = {
+			LOOT_ICON = "Bolsa nas quests de coleta",
+			LOOT_ICON_TIP = "Monstros que derrubam um item da sua missão (\"Couro de Lobo: 2/5\") mostram uma bolsa no lugar do seu ícone. Os que você só precisa matar continuam com o seu ícone.",
+			ICONCAT_loot = "Bolsas de coleta",
+			ICON_bag_leather = "Bolsa de couro",
+			ICON_bag_red = "Bolsa vermelha",
+			ICON_bag_blue = "Bolsa azul",
+			ICON_bag_green = "Bolsa verde",
+			ICON_bag_purple = "Bolsa roxa",
+			ICON_bag_gold = "Bolsa dourada",
+			ICON_bag_plain = "Bolsa simples",
+			ICON_bag_circle = "Bolsa no círculo",
+			news = "Nova opção \"Bolsa nas quests de coleta\" (seção Ícone, desligada por padrão): monstros que derrubam um item da sua missão mostram uma bolsa, com 8 bolsas para escolher.",
+		},
+		esES = {
+			LOOT_ICON = "Bolsa en misiones de recolección",
+			LOOT_ICON_TIP = "Los enemigos que sueltan un objeto de tu misión (\"Piel de lobo: 2/5\") muestran una bolsa en lugar de tu icono. Los que solo tienes que matar conservan tu icono.",
+			ICONCAT_loot = "Bolsas de botín",
+			ICON_bag_leather = "Bolsa de cuero",
+			ICON_bag_red = "Bolsa roja",
+			ICON_bag_blue = "Bolsa azul",
+			ICON_bag_green = "Bolsa verde",
+			ICON_bag_purple = "Bolsa morada",
+			ICON_bag_gold = "Bolsa dorada",
+			ICON_bag_plain = "Bolsa sencilla",
+			ICON_bag_circle = "Bolsa en un círculo",
+			news = "Nueva opción \"Bolsa en misiones de recolección\" (sección Icono, desactivada por defecto): los enemigos que sueltan un objeto de tu misión muestran una bolsa, con 8 bolsas para elegir.",
+		},
+		deDE = {
+			LOOT_ICON = "Beutel bei Sammelquests",
+			LOOT_ICON_TIP = "Gegner, die einen Gegenstand für deine Quest fallen lassen (\"Wolfsfell: 2/5\"), zeigen einen Beutel statt deines Symbols. Gegner, die du nur töten musst, behalten dein Symbol.",
+			ICONCAT_loot = "Beutel",
+			ICON_bag_leather = "Lederbeutel",
+			ICON_bag_red = "Roter Beutel",
+			ICON_bag_blue = "Blauer Beutel",
+			ICON_bag_green = "Grüner Beutel",
+			ICON_bag_purple = "Lila Beutel",
+			ICON_bag_gold = "Goldener Beutel",
+			ICON_bag_plain = "Schlichter Beutel",
+			ICON_bag_circle = "Beutel im Kreis",
+			news = "Neue Option \"Beutel bei Sammelquests\" (Abschnitt Symbol, standardmäßig aus): Gegner, die einen Gegenstand für deine Quest fallen lassen, zeigen einen Beutel; 8 Beutel zur Auswahl.",
+		},
+		frFR = {
+			LOOT_ICON = "Sac pour les quêtes de collecte",
+			LOOT_ICON_TIP = "Les ennemis qui laissent tomber un objet pour votre quête (\"Peau de loup : 2/5\") affichent un sac à la place de votre icône. Ceux qu'il suffit de tuer gardent votre icône.",
+			ICONCAT_loot = "Sacs de butin",
+			ICON_bag_leather = "Sac en cuir",
+			ICON_bag_red = "Sac rouge",
+			ICON_bag_blue = "Sac bleu",
+			ICON_bag_green = "Sac vert",
+			ICON_bag_purple = "Sac violet",
+			ICON_bag_gold = "Sac doré",
+			ICON_bag_plain = "Sac simple",
+			ICON_bag_circle = "Sac dans un cercle",
+			news = "Nouvelle option \"Sac pour les quêtes de collecte\" (section Icône, désactivée par défaut) : les ennemis qui laissent tomber un objet pour votre quête affichent un sac, avec 8 sacs au choix.",
+		},
+		itIT = {
+			LOOT_ICON = "Sacca per missioni di raccolta",
+			LOOT_ICON_TIP = "I nemici che lasciano cadere un oggetto per la tua missione (\"Pelle di lupo: 2/5\") mostrano una sacca al posto della tua icona. Quelli che devi solo uccidere mantengono la tua icona.",
+			ICONCAT_loot = "Sacche del bottino",
+			ICON_bag_leather = "Sacca di cuoio",
+			ICON_bag_red = "Sacca rossa",
+			ICON_bag_blue = "Sacca blu",
+			ICON_bag_green = "Sacca verde",
+			ICON_bag_purple = "Sacca viola",
+			ICON_bag_gold = "Sacca dorata",
+			ICON_bag_plain = "Sacca semplice",
+			ICON_bag_circle = "Sacca nel cerchio",
+			news = "Nuova opzione \"Sacca per missioni di raccolta\" (sezione Icona, disattivata di default): i nemici che lasciano cadere un oggetto per la tua missione mostrano una sacca, con 8 sacche tra cui scegliere.",
+		},
+	}
+	for code, keys in pairs(loot) do
+		for k, v in pairs(keys) do
+			if k ~= "news" then locales[code][k] = v end
+		end
+		locales[code].NEWS_TEXT = B .. keys.news .. "\n" .. locales[code].NEWS_TEXT
+	end
+end

@@ -1,5 +1,9 @@
 # CS.Coder - Quest Indicator
 
+## v1.2.13
+
+- **New: Bag for loot quests** (Icon section, off by default). Mobs that drop an item for your quest ("Wolf Hide: 2/5") show a bag instead of your icon; mobs you only need to kill keep your icon. The addon reads each objective's type from the quest log (and from Questie when it's loaded). 8 bag icons to pick from, in the same style as the others: leather, red, blue, green, purple, gold, plain and one in a circle. Suggested by D_Frankz.
+
 ## v1.2.12
 
 - **Fix: no icon on quest items in the world** (for example Elune's Tear or Bathran's Hair in Ashenvale). On the current WoW Forever client (1.60.1.71427) `UnitExists("softinteract")` answers false for world objects, even though the game still names them, so the addon stopped before reading the object's tooltip. It now treats the object as present when the game names it, and recognizes it as a world object from its GUID too. Mobs were not affected. Thanks to the player who reported it with a test command.
