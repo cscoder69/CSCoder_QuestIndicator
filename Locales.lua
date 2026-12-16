@@ -1402,3 +1402,18 @@ do
 		locales[code].NEWS_TEXT = B .. text .. "\n" .. locales[code].NEWS_TEXT
 	end
 end
+
+-- What's new 1.2.12: quest items' icon on the current client, first in the list.
+do
+	local news1212 = {
+		enUS = "Fix: quest items in the world (like Elune's Tear or Bathran's Hair) showed no icon on the current WoW Forever client, which no longer reports these objects as present. Mobs were not affected.",
+		ptBR = "Correção: itens de missão no mundo (como Elune's Tear ou Bathran's Hair) não mostravam o ícone no cliente atual do WoW Forever, que deixou de informar esses objetos como presentes. Os monstros não eram afetados.",
+		esES = "Corrección: los objetos de misión del mundo (como Elune's Tear o Bathran's Hair) no mostraban el icono en el cliente actual de WoW Forever, que ya no informa de que esos objetos están presentes. Los monstruos no se veían afectados.",
+		deDE = "Korrektur: Questgegenstände in der Welt (etwa Elune's Tear oder Bathran's Hair) zeigten im aktuellen WoW-Forever-Client kein Symbol, weil er diese Objekte nicht mehr als vorhanden meldet. Gegner waren nicht betroffen.",
+		frFR = "Correction : les objets de quête du monde (comme Elune's Tear ou Bathran's Hair) n'affichaient pas d'icône sur le client actuel de WoW Forever, qui ne signale plus ces objets comme présents. Les monstres n'étaient pas concernés.",
+		itIT = "Correzione: gli oggetti di missione nel mondo (come Elune's Tear o Bathran's Hair) non mostravano l'icona nel client attuale di WoW Forever, che non segnala più questi oggetti come presenti. I mostri non erano coinvolti.",
+	}
+	for code, text in pairs(news1212) do
+		locales[code].NEWS_TEXT = B .. text .. "\n" .. locales[code].NEWS_TEXT
+	end
+end

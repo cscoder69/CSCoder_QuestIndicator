@@ -266,6 +266,7 @@ whether the mock is missing an API (e.g. it once returned nil for `GetHighlightT
 - 1.2.9 (2026-11-15): shared CS.Coder minimap button (menu with each addon's icon), new logo.
 - 1.2.10 (2026-11-20): each character gets its own profile by default (old shared "Default" copied per character).
 - 1.2.11 (2026-12-08): endless errors in battlegrounds fixed: the error-handler wrapper (root.lastErrors) removed.
+- 1.2.12 (2026-12-16): quest items' icon again: Forever 1.60.1.71427 answers UnitExists("softinteract") false for objects (UnitName still names them): `Hidden.Exists`, `Hidden.IsObject` (GUID "GameObject-"). Reported on CurseForge.
 - 1.2.6 (2026-11-11): modern APIs only (deprecated fallbacks removed for the Reddit code audit);
   README badges/screenshots, new CurseForge page. The CurseForge app had replaced the dev junction
   with its v1.2.5 copy after a power cut: keep this addon unmanaged in the app on dev PCs.

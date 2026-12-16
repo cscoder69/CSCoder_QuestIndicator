@@ -421,6 +421,34 @@ do
 	print("level: shades step down, full red from 4", shades[1] == 1 and shades[2] < 1 and shades[3] < shades[2]
 		and shades[4] < shades[3] and shades[5] == shades[4])
 
+	-- A quest object as the interaction soft target: WoW Forever (client 1.60.1.71427) answers
+	-- UnitExists("softinteract") false for it while UnitName names it (a player's report: Elune's
+	-- Tear, Bathran's Hair). The object must still get its icon.
+	local objPlate = newObject("NamePlate")
+	local savedExists, savedName, savedGUID = env.UnitExists, env.UnitName, rawget(env, "UnitGUID")
+	local savedForUnit = env.C_NamePlate.GetNamePlateForUnit
+	env.UnitExists = function(unit) return unit ~= "softinteract" end
+	env.UnitName = function(unit) return unit == "softinteract" and "Elune's Tear" or "Kobold Vermin" end
+	env.UnitIsGameObject = function() return false end
+	env.UnitGUID = function(unit) return unit == "softinteract" and "GameObject-0-1-2-3-19549-0000ABCDEF" or "Player-1-00000001" end
+	env.C_TooltipInfo = { GetUnit = function(unit)
+		if unit ~= "softinteract" then return nil end
+		return { lines = { { type = 0, leftText = "Elune's Tear" }, { type = 17, leftText = "Quest A" },
+			{ type = 8, leftText = "Elune's Tear: 0/1", completed = false } } }
+	end }
+	env.C_NamePlate.GetNamePlateForUnit = function(unit)
+		if unit == "softinteract" then return objPlate end
+		return savedForUnit(unit)
+	end
+	try("soft object", eventFrame._scripts.OnEvent, eventFrame, "PLAYER_SOFT_INTERACT_CHANGED")
+	try("soft object", eventFrame._scripts.OnEvent, eventFrame, "NAME_PLATE_UNIT_ADDED", "softinteract")
+	local objShown = false
+	for _, f in ipairs(frames) do if rawget(f, "unit") == "softinteract" and f._shown then objShown = true end end
+	print("object: marked though UnitExists says no", objShown)
+	env.UnitExists, env.UnitName, env.UnitIsGameObject = savedExists, savedName, nil
+	rawset(env, "UnitGUID", savedGUID)
+	env.C_NamePlate.GetNamePlateForUnit = savedForUnit
+
 	rawset(env, "Questie", nil)
 	env.C_QuestLog.GetInfo = savedGetInfo
 	env.C_TooltipInfo = nil

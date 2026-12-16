@@ -1,5 +1,9 @@
 # CS.Coder - Quest Indicator
 
+## v1.2.12
+
+- **Fix: no icon on quest items in the world** (for example Elune's Tear or Bathran's Hair in Ashenvale). On the current WoW Forever client (1.60.1.71427) `UnitExists("softinteract")` answers false for world objects, even though the game still names them, so the addon stopped before reading the object's tooltip. It now treats the object as present when the game names it, and recognizes it as a world object from its GUID too. Mobs were not affected. Thanks to the player who reported it with a test command.
+
 ## v1.2.11
 
 - **Fix: endless errors in battlegrounds.** Entering a battleground, errors kept repeating until you typed /reload. The cause was this addon: to keep its own errors for `/cqi debug` it wrapped the game's error handler, which every error in the game passes through. That made the game treat its own error and chat code as touched by an addon ("tainted"). Battlegrounds hide many values from addons ("secret values"), and that tainted code then failed on them and raised a new error, which went through the wrapper again, over and over. The wrapper is gone, so `/cqi debug` no longer lists recent errors; nothing else changes.

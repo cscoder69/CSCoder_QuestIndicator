@@ -294,6 +294,20 @@ end
 function Hidden.Table(value)
 	return not Hidden.Value(value) and type(value) == "table" and not (issecrettable and issecrettable(value))
 end
+-- Whether a unit token points at something: on WoW Forever (client 1.60.1.71427, a player's report)
+-- UnitExists("softinteract") answers false for a game object while UnitName still names it.
+function Hidden.Exists(unit)
+	if UnitExists(unit) then return true end
+	local name = UnitName and UnitName(unit)
+	return Hidden.Value(name) or name ~= nil
+end
+-- A world object (chest, plant, Elune's Tear...): UnitIsGameObject, or its GUID's kind when that says no
+-- (it can, like UnitExists, for the soft-interact object).
+function Hidden.IsObject(unit)
+	if UnitIsGameObject and UnitIsGameObject(unit) then return true end
+	local guid = UnitGUID and UnitGUID(unit)
+	return not Hidden.Value(guid) and type(guid) == "string" and guid:find("^GameObject%-") ~= nil
+end
 
 -- Reads tooltip lines (TooltipInfo data or plain strings) and answers: true = still needed,
 -- false = quest-related but finished, nil = not quest-related, Hidden.UNKNOWN = the game hides them.
@@ -1003,7 +1017,7 @@ end
 
 -- Returns: still needed?, quest kind, progress text.
 local function IsQuestObject(unit)
-	if not (UnitIsGameObject and UnitIsGameObject(unit)) then return false end
+	if not Hidden.IsObject(unit) then return false end
 	local state, title, progress = ByTooltipInfo(unit)
 	if state == Hidden.UNKNOWN then return Hidden.UNKNOWN end -- objects' tooltips turn secret in combat
 	if state == true then return questLog.FromTitle(title, progress) end
@@ -1086,8 +1100,8 @@ local function UpdateGate(isQuest)
 		end
 	elseif cvarGuard.gateOpened then
 		cvarGuard.gateOpened = false
-		local othersWantIt = IsLoaded("ForeverLootSparkles") and UnitExists(SOFT)
-			and ((UnitIsGameObject and UnitIsGameObject(SOFT)) or UnitIsDead(SOFT))
+		local othersWantIt = IsLoaded("ForeverLootSparkles") and Hidden.Exists(SOFT)
+			and (Hidden.IsObject(SOFT) or UnitIsDead(SOFT))
 		if not othersWantIt then SetCV(GATE_CVAR, 0) end
 	end
 end
@@ -1099,7 +1113,7 @@ function RefreshSoftObject()
 		return
 	end
 	local isQuest, kind, progress, level = false, nil, nil, nil
-	if UnitExists(SOFT) then isQuest, kind, progress, level = IsQuestObject(SOFT) end
+	if Hidden.Exists(SOFT) then isQuest, kind, progress, level = IsQuestObject(SOFT) end
 	if isQuest == Hidden.UNKNOWN then return end -- hidden by the game for now: keep gate and icon as they are
 	UpdateGate(isQuest)
 	local plate = UsablePlate(SOFT)
