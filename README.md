@@ -12,7 +12,7 @@
 
 <p align="center"><b><a href="https://www.curseforge.com/wow/addons/cs-coder-quest-indicator">Download on CurseForge</a></b> · <a href="https://github.com/cscoder69/CSCoder_QuestIndicator/releases/latest">GitHub release</a> · <a href="https://github.com/cscoder69/CSCoder_QuestIndicator/issues">Report a bug</a></p>
 
-A floating, animated **"!"** over the mobs and items you still need for your quests. No more hovering every mob to find out which one drops your quest item.
+A floating, animated **"!"** over the mobs you still need for your quests. No more hovering every mob to find out which one drops your quest item.
 
 ![Quest mobs marked in the world](media/screenshot_world.jpg)
 
@@ -25,21 +25,20 @@ A floating, animated **"!"** over the mobs and items you still need for your que
 - **Its own options window**, in a clean dark-and-gold look: switches, sliders with typed values, menus and a live preview. Open it with /cqi or the minimap button.
 - **Setup guide:** new characters get a short guide: start with the defaults, or pick your icon, size, position and what to show, with a live preview.
 - **Quest mobs:** a "!" floats above the nameplate of every mob you still need for an active quest. It disappears once the objective is done.
-- **Quest items:** herbs, crates, sprouts and other quest items on the ground get a "!" too, on the nearest one in front of you.
 - **37 icons in 3 categories:** Standard (quests), Themed and States / Priority, picked from a window that shows each category.
 
   ![Icon styles](media/icon_styles.png)
-- **Quest progress:** the objective count ("8/12") next to each quest mob, glued to the icon or placed on its own, with its own size, font, outline and color. It can show on quest items too, pulses when it goes up and turns gold when one is left.
+- **Quest progress:** the objective count ("8/12") next to each quest mob, glued to the icon or placed on its own, with its own size, font, outline and color. It pulses when it goes up and turns gold when one is left.
 - **Check mark when done:** mobs you no longer need show a green check mark before their icon goes.
 - **Ready to turn in:** a chat line when every objective of a quest is done.
 - **Sound when an objective completes**, with a choice of sounds (hear each one in the menu) and its own volume.
 - **Level alert:** the icon turns red for quests above your level — light red at 2 levels above, red at 3, full red at 4 or more.
 - **Color by quest type:** daily and repeatable quests in blue, group and elite quests in red.
 - **Hide during the fight** (optional): a mob fighting you loses its icon, and gets it back if it survives.
+- **Bag on loot mobs** (optional): mobs that drop an item for your quest show a bag instead, with 8 bags to pick from.
 - **Questie as a helper:** when Questie is active, its data fills in the count for quest drops the game doesn't show. Without it nothing changes.
 - **Float and glow:** adjustable float height and duration, optional glow with adjustable intensity.
-- **Size and position:** size, anchor (top, bottom, left or right of the nameplate) and X/Y for mobs and items; type exact values or use the sliders.
-- **Own look for quest items:** their own icon, float and glow, if you like.
+- **Size and position:** size, anchor (top, bottom, left or right of the nameplate) and X/Y; type exact values or use the sliders.
 - **In combat:** keep, fade or hide the icons.
 - **Not in dungeons and raids:** WoW Forever locks nameplates and quest information inside instances for every addon (Questie hides its icons there too). The icons come back as soon as you leave.
 - **Quick themes:** Classic, Subtle or Flashy in one click.
@@ -65,8 +64,7 @@ A floating, animated **"!"** over the mobs and items you still need for your que
 
 ## Notes
 
-- Quest items use the game's interact soft target, so only one item (the nearest in front of you) shows the icon at a time.
-- Game settings can't be changed in combat, so a quest item you face mid-fight may only show its icon after combat.
+- Quest items on the ground (crates, herbs, sprouts) have no icon since v1.2.14: the game shows addons only the one nearest in front of you, so it was never reliable. ForeverLootSparkles keeps the game's own sparkle on them.
 - Works alongside ForeverLootSparkles.
 
 ## Install

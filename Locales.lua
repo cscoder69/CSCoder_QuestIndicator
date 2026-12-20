@@ -431,7 +431,7 @@ end
 -- Panel v2 (four tabs, fixed preview). English first; other languages fall back to English for
 -- these keys until they are translated.
 local v2 = {
-	DESC = "Shows a quest icon over the mobs and items you still need. Enemy nameplates must be on (V).",
+	DESC = "Shows a quest icon over the mobs you still need. Enemy nameplates must be on (V).",
 	TAB_DISPLAY = "Display",
 	TAB_ICON = "Icon",
 	TAB_BEHAVIOR = "Behavior",
@@ -459,7 +459,7 @@ for k, v in pairs(v2) do locales.enUS[k] = v end
 -- Panel v2 translations
 local v2t = {
 	ptBR = {
-		DESC = "Mostra um ícone de missão sobre os mobs e itens que você ainda precisa. As placas de identificação dos inimigos precisam estar ligadas (V).",
+		DESC = "Mostra um ícone de missão sobre os mobs que você ainda precisa. As placas de identificação dos inimigos precisam estar ligadas (V).",
 		TAB_DISPLAY = "Exibição", TAB_ICON = "Ícone", TAB_BEHAVIOR = "Comportamento", TAB_PROFILES = "Perfis",
 		ENABLE_ADDON = "Ativar addon", ENABLE_ADDON_TIP = "Liga ou desliga o addon inteiro.",
 		QUEST_MOBS = "Mobs de missão", QUEST_ITEMS = "Itens de missão",
@@ -470,7 +470,7 @@ local v2t = {
 		PREVIEW = "Prévia", PREVIEW_MOB = "Mob de missão", PREVIEW_OBJECT = "Item de missão",
 	},
 	esES = {
-		DESC = "Muestra un icono de misión sobre los enemigos y objetos que aún necesitas. Las placas de nombre enemigas deben estar activadas (V).",
+		DESC = "Muestra un icono de misión sobre los enemigos que aún necesitas. Las placas de nombre enemigas deben estar activadas (V).",
 		TAB_DISPLAY = "Visualización", TAB_ICON = "Icono", TAB_BEHAVIOR = "Comportamiento", TAB_PROFILES = "Perfiles",
 		ENABLE_ADDON = "Activar addon", ENABLE_ADDON_TIP = "Activa o desactiva todo el addon.",
 		QUEST_MOBS = "Enemigos de misión", QUEST_ITEMS = "Objetos de misión",
@@ -481,7 +481,7 @@ local v2t = {
 		PREVIEW = "Vista previa", PREVIEW_MOB = "Enemigo de misión", PREVIEW_OBJECT = "Objeto de misión",
 	},
 	deDE = {
-		DESC = "Zeigt ein Quest-Symbol über Gegnern und Gegenständen, die du noch brauchst. Gegnerische Namensplaketten müssen an sein (V).",
+		DESC = "Zeigt ein Quest-Symbol über Gegnern, die du noch brauchst. Gegnerische Namensplaketten müssen an sein (V).",
 		TAB_DISPLAY = "Anzeige", TAB_ICON = "Symbol", TAB_BEHAVIOR = "Verhalten", TAB_PROFILES = "Profile",
 		ENABLE_ADDON = "Addon aktivieren", ENABLE_ADDON_TIP = "Schaltet das ganze Addon an oder aus.",
 		QUEST_MOBS = "Quest-Gegner", QUEST_ITEMS = "Quest-Gegenstände",
@@ -492,7 +492,7 @@ local v2t = {
 		PREVIEW = "Vorschau", PREVIEW_MOB = "Quest-Gegner", PREVIEW_OBJECT = "Quest-Gegenstand",
 	},
 	frFR = {
-		DESC = "Affiche une icône de quête au-dessus des monstres et objets dont vous avez encore besoin. Les barres de noms ennemies doivent être activées (V).",
+		DESC = "Affiche une icône de quête au-dessus des monstres dont vous avez encore besoin. Les barres de noms ennemies doivent être activées (V).",
 		TAB_DISPLAY = "Affichage", TAB_ICON = "Icône", TAB_BEHAVIOR = "Comportement", TAB_PROFILES = "Profils",
 		ENABLE_ADDON = "Activer l'addon", ENABLE_ADDON_TIP = "Active ou désactive tout l'addon.",
 		QUEST_MOBS = "Monstres de quête", QUEST_ITEMS = "Objets de quête",
@@ -503,7 +503,7 @@ local v2t = {
 		PREVIEW = "Aperçu", PREVIEW_MOB = "Monstre de quête", PREVIEW_OBJECT = "Objet de quête",
 	},
 	itIT = {
-		DESC = "Mostra un'icona missione sopra i nemici e gli oggetti che ti servono ancora. Le targhette dei nemici devono essere attive (V).",
+		DESC = "Mostra un'icona missione sopra i nemici che ti servono ancora. Le targhette dei nemici devono essere attive (V).",
 		TAB_DISPLAY = "Visualizzazione", TAB_ICON = "Icona", TAB_BEHAVIOR = "Comportamento", TAB_PROFILES = "Profili",
 		ENABLE_ADDON = "Attiva addon", ENABLE_ADDON_TIP = "Attiva o disattiva l'intero addon.",
 		QUEST_MOBS = "Nemici delle missioni", QUEST_ITEMS = "Oggetti delle missioni",
@@ -786,7 +786,7 @@ for code, text in pairs(welcome) do locales[code].WELCOME = text end
 local wizardText = {
 	enUS = {
 		WIZ_HELLO = "Welcome, %s!",
-		WIZ_WELCOME_TEXT = "Thanks for installing |cffffd200CS.Coder - Quest Indicator|r.\n\nA floating |cffffd200!|r marks every mob and item you still need for your quests, with your progress (8/12) right beside it.\n\nStart right away with the default settings, or take a minute to make it yours.",
+		WIZ_WELCOME_TEXT = "Thanks for installing |cffffd200CS.Coder - Quest Indicator|r.\n\nA floating |cffffd200!|r marks every mob you still need for your quests, with your progress (8/12) right beside it.\n\nStart right away with the default settings, or take a minute to make it yours.",
 		WIZ_USE_DEFAULT = "Use default settings",
 		WIZ_CONFIGURE = "Configure",
 		WIZ_LOOK_TITLE = "Your icon",
@@ -865,7 +865,7 @@ local v121 = {
 	},
 	ptBR = {
 		WIZ_HELLO = "Bem-vindo, %s!",
-		WIZ_WELCOME_TEXT = "Obrigado por instalar o |cffffd200CS.Coder - Quest Indicator|r.\n\nUm |cffffd200!|r flutuante marca cada mob e item que você ainda precisa para suas missões, com o seu progresso (8/12) logo ao lado.\n\nComece agora com as configurações padrão, ou leve um minuto para deixar do seu jeito.",
+		WIZ_WELCOME_TEXT = "Obrigado por instalar o |cffffd200CS.Coder - Quest Indicator|r.\n\nUm |cffffd200!|r flutuante marca cada mob que você ainda precisa para suas missões, com o seu progresso (8/12) logo ao lado.\n\nComece agora com as configurações padrão, ou leve um minuto para deixar do seu jeito.",
 		WIZ_USE_DEFAULT = "Usar configurações padrão", WIZ_CONFIGURE = "Configurar",
 		WIZ_LOOK_TITLE = "Seu ícone", WIZ_LOOK_TEXT = "Escolha o ícone, o tamanho e onde ele fica. A prévia acompanha cada mudança.",
 		WIZ_LOOK_DEFAULT = "Usar padrão",
@@ -909,7 +909,7 @@ local v121 = {
 	},
 	esES = {
 		WIZ_HELLO = "¡Bienvenido, %s!",
-		WIZ_WELCOME_TEXT = "Gracias por instalar |cffffd200CS.Coder - Quest Indicator|r.\n\nUn |cffffd200!|r flotante marca cada enemigo y objeto que aún necesitas para tus misiones, con tu progreso (8/12) justo al lado.\n\nEmpieza ya con la configuración predeterminada o tómate un minuto para hacerlo a tu gusto.",
+		WIZ_WELCOME_TEXT = "Gracias por instalar |cffffd200CS.Coder - Quest Indicator|r.\n\nUn |cffffd200!|r flotante marca cada enemigo que aún necesitas para tus misiones, con tu progreso (8/12) justo al lado.\n\nEmpieza ya con la configuración predeterminada o tómate un minuto para hacerlo a tu gusto.",
 		WIZ_USE_DEFAULT = "Usar configuración predeterminada", WIZ_CONFIGURE = "Configurar",
 		WIZ_LOOK_TITLE = "Tu icono", WIZ_LOOK_TEXT = "Elige el icono, su tamaño y dónde se coloca. La vista previa sigue cada cambio.",
 		WIZ_LOOK_DEFAULT = "Predeterminado",
@@ -953,7 +953,7 @@ local v121 = {
 	},
 	deDE = {
 		WIZ_HELLO = "Willkommen, %s!",
-		WIZ_WELCOME_TEXT = "Danke, dass du |cffffd200CS.Coder - Quest Indicator|r installiert hast.\n\nEin schwebendes |cffffd200!|r markiert jeden Gegner und Gegenstand, den du noch für deine Quests brauchst, mit deinem Fortschritt (8/12) direkt daneben.\n\nLeg gleich mit den Standardeinstellungen los oder nimm dir eine Minute, um es nach deinem Geschmack einzurichten.",
+		WIZ_WELCOME_TEXT = "Danke, dass du |cffffd200CS.Coder - Quest Indicator|r installiert hast.\n\nEin schwebendes |cffffd200!|r markiert jeden Gegner, den du noch für deine Quests brauchst, mit deinem Fortschritt (8/12) direkt daneben.\n\nLeg gleich mit den Standardeinstellungen los oder nimm dir eine Minute, um es nach deinem Geschmack einzurichten.",
 		WIZ_USE_DEFAULT = "Standardeinstellungen verwenden", WIZ_CONFIGURE = "Einrichten",
 		WIZ_LOOK_TITLE = "Dein Symbol", WIZ_LOOK_TEXT = "Wähle das Symbol, seine Größe und wo es sitzt. Die Vorschau folgt jeder Änderung.",
 		WIZ_LOOK_DEFAULT = "Standard",
@@ -997,7 +997,7 @@ local v121 = {
 	},
 	frFR = {
 		WIZ_HELLO = "Bienvenue, %s !",
-		WIZ_WELCOME_TEXT = "Merci d'avoir installé |cffffd200CS.Coder - Quest Indicator|r.\n\nUn |cffffd200!|r flottant marque chaque monstre et objet dont vous avez encore besoin pour vos quêtes, avec votre progression (8/12) juste à côté.\n\nCommencez tout de suite avec les réglages par défaut, ou prenez une minute pour le personnaliser.",
+		WIZ_WELCOME_TEXT = "Merci d'avoir installé |cffffd200CS.Coder - Quest Indicator|r.\n\nUn |cffffd200!|r flottant marque chaque monstre dont vous avez encore besoin pour vos quêtes, avec votre progression (8/12) juste à côté.\n\nCommencez tout de suite avec les réglages par défaut, ou prenez une minute pour le personnaliser.",
 		WIZ_USE_DEFAULT = "Utiliser les réglages par défaut", WIZ_CONFIGURE = "Configurer",
 		WIZ_LOOK_TITLE = "Votre icône", WIZ_LOOK_TEXT = "Choisissez l'icône, sa taille et sa place. L'aperçu suit chaque changement.",
 		WIZ_LOOK_DEFAULT = "Par défaut",
@@ -1041,7 +1041,7 @@ local v121 = {
 	},
 	itIT = {
 		WIZ_HELLO = "Benvenuto, %s!",
-		WIZ_WELCOME_TEXT = "Grazie per aver installato |cffffd200CS.Coder - Quest Indicator|r.\n\nUn |cffffd200!|r fluttuante segna ogni nemico e oggetto che ti serve ancora per le tue missioni, con il tuo progresso (8/12) proprio accanto.\n\nInizia subito con le impostazioni predefinite, o prenditi un minuto per renderlo tuo.",
+		WIZ_WELCOME_TEXT = "Grazie per aver installato |cffffd200CS.Coder - Quest Indicator|r.\n\nUn |cffffd200!|r fluttuante segna ogni nemico che ti serve ancora per le tue missioni, con il tuo progresso (8/12) proprio accanto.\n\nInizia subito con le impostazioni predefinite, o prenditi un minuto per renderlo tuo.",
 		WIZ_USE_DEFAULT = "Usa impostazioni predefinite", WIZ_CONFIGURE = "Configura",
 		WIZ_LOOK_TITLE = "La tua icona", WIZ_LOOK_TEXT = "Scegli l'icona, la sua dimensione e dove si trova. L'anteprima segue ogni modifica.",
 		WIZ_LOOK_DEFAULT = "Predefinito",
@@ -1511,5 +1511,20 @@ do
 			if k ~= "news" then locales[code][k] = v end
 		end
 		locales[code].NEWS_TEXT = B .. keys.news .. "\n" .. locales[code].NEWS_TEXT
+	end
+end
+
+-- What's new 1.2.14: quest items on the ground no longer get an icon; the bag option's clearer name.
+do
+	local news1214 = {
+		enUS = "Quest items on the ground (crates, herbs) no longer get an icon: the game shows addons only the nearest one, so it was never reliable. The game settings it changed are put back. Mobs are not affected. The bag option is now called \"Bag on loot mobs\".",
+		ptBR = "Itens de missão no chão (caixas, ervas) não têm mais ícone: o jogo mostra aos addons só o mais próximo, então nunca foi confiável. As configurações do jogo que ele mudava voltam ao normal. Os monstros não mudam. A opção da bolsa agora se chama \"Bolsa em monstros de saque\".",
+		esES = "Los objetos de misión del suelo (cajas, hierbas) ya no tienen icono: el juego solo muestra a los addons el más cercano, así que nunca fue fiable. Los ajustes del juego que cambiaba vuelven a su valor. Los enemigos no cambian. La opción de la bolsa ahora se llama \"Bolsa en enemigos de botín\".",
+		deDE = "Questgegenstände am Boden (Kisten, Kräuter) haben kein Symbol mehr: Das Spiel zeigt Addons nur den nächsten, daher war es nie zuverlässig. Die Spieleinstellungen, die es änderte, werden zurückgesetzt. Gegner sind nicht betroffen. Die Beutel-Option heißt jetzt \"Beutel bei Beutegegnern\".",
+		frFR = "Les objets de quête au sol (caisses, herbes) n'ont plus d'icône : le jeu ne montre aux addons que le plus proche, ce n'était donc jamais fiable. Les réglages du jeu qu'il modifiait sont rétablis. Les ennemis ne changent pas. L'option du sac s'appelle désormais \"Sac sur les ennemis à butin\".",
+		itIT = "Gli oggetti di missione a terra (casse, erbe) non hanno più un'icona: il gioco mostra agli addon solo il più vicino, quindi non è mai stato affidabile. Le impostazioni di gioco che cambiava tornano come prima. I nemici non cambiano. L'opzione della sacca ora si chiama \"Sacca sui nemici da bottino\".",
+	}
+	for code, text in pairs(news1214) do
+		locales[code].NEWS_TEXT = B .. text .. "\n" .. locales[code].NEWS_TEXT
 	end
 end

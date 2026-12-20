@@ -1,5 +1,10 @@
 # CS.Coder - Quest Indicator
 
+## v1.2.14
+
+- **Removed: the icon on quest items on the ground** (crates, herbs, sprouts). The game shows addons only one world object, the nearest in front of you, and only through a nameplate the addon had to switch on by changing game settings; it was never reliable and kept breaking with client updates. Its options (Quest items, their size and position, their own look and their count) are gone, and the game settings it changed are put back as they were before you used it. Quest mobs are not affected. For the game's own sparkle on quest items, use ForeverLootSparkles.
+- **Renamed: "Bag for loot quests" is now "Bag on loot mobs"**, which says what it does: mobs that drop an item for your quest show a bag.
+
 ## v1.2.13
 
 - **New: Bag for loot quests** (Icon section, off by default). Mobs that drop an item for your quest ("Wolf Hide: 2/5") show a bag instead of your icon; mobs you only need to kill keep your icon. The addon reads each objective's type from the quest log (and from Questie when it's loaded). 8 bag icons to pick from, in the same style as the others: leather, red, blue, green, purple, gold, plain and one in a circle. Suggested by D_Frankz.

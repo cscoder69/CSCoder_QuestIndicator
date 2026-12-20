@@ -49,7 +49,8 @@ live in game after `/reload`. Second dev PC (notebook, set up 2026-11-11): sourc
 - **Icons:** one frame type for mobs, the item and the preview. Textures sit on `f.inner`, which the
   **bobber** (OnUpdate, cosine wave) moves. Do NOT go back to a looping Translation/BOUNCE animation:
   it blinks for one frame at the top.
-- **Quest items:** world objects only get a nameplate as the interaction soft target
+- **Quest items: REMOVED in v1.2.14 (user's decision, 2026-12-20).** Only mobs get icons now. `RestoreObjectCVars` puts back the player's saved cvars once (`root.savedCVars`) and closes `SoftTargetNameplateInteract`; `FillDefaults` clears the old `object*` keys; `Refresh` skips the "softinteract" plate. Old notes, for history:
+  world objects only got a nameplate as the interaction soft target
   (`softinteract`, one object, the nearest). The addon opens `SoftTargetNameplateInteract` only for
   quest objects ("gate"), sets `SoftTargetIconGameObject`, range and OnlyInRange, saves the player's
   originals in `root.savedCVars` and restores them when items are switched off. It re-applies on
@@ -277,6 +278,7 @@ whether the mock is missing an API (e.g. it once returned nil for `GetHighlightT
 - 1.2.11 (2026-12-08): endless errors in battlegrounds fixed: the error-handler wrapper (root.lastErrors) removed.
 - 1.2.12 (2026-12-16): quest items' icon again: Forever 1.60.1.71427 answers UnitExists("softinteract") false for objects (UnitName still names them): `Hidden.Exists`, `Hidden.IsObject` (GUID "GameObject-"). Reported on CurseForge.
 - 1.2.13 (2026-12-16): "Bag for loot quests" option (off by default) with 8 bag icons drawn by tools/make_bags.py (D_Frankz's suggestion).
+- 1.2.14 (2026-12-20): quest items on the ground no longer get an icon (only the nearest object was ever visible to addons; the user chose to remove it); "Bag for loot quests" renamed "Bag on loot mobs".
 - 1.2.6 (2026-11-11): modern APIs only (deprecated fallbacks removed for the Reddit code audit);
   README badges/screenshots, new CurseForge page. The CurseForge app had replaced the dev junction
   with its v1.2.5 copy after a power cut: keep this addon unmanaged in the app on dev PCs.

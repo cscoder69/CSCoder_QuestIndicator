@@ -2,7 +2,7 @@
 
 ## Summary (one line, under 100 characters)
 
-A floating "!" over every quest mob and item you still need, with live progress (8/12).
+A floating "!" over every quest mob you still need, with live progress (8/12).
 
 ## Screenshots to upload (Images tab, in this order)
 
@@ -18,13 +18,13 @@ A floating "!" over every quest mob and item you still need, with live progress 
 
 ![CS.Coder - Quest Indicator](https://raw.githubusercontent.com/cscoder69/CSCoder_QuestIndicator/main/media/logo_2026.png)
 
-**Never hunt the wrong mob again.** A floating, animated **"!"** marks every mob you still need for an active quest, and the quest item lying nearest to you, with your progress (**8/12**) right beside it. When an objective is done, the icon turns into a green check mark and goes.
+**Never hunt the wrong mob again.** A floating, animated **"!"** marks every mob you still need for an active quest, with your progress (**8/12**) right beside it. When an objective is done, the icon turns into a green check mark and goes.
 
 ![Quest mobs marked in the world](https://raw.githubusercontent.com/cscoder69/CSCoder_QuestIndicator/main/media/screenshot_world.jpg)
 
 ### Highlights
 
-- **Quest mobs and quest items** marked on their nameplates, with the objective count next to the icon.
+- **Quest mobs** marked on their nameplates, with the objective count next to the icon.
 - **Level alert**: the icon turns red for quests above your level, deeper red the higher they are.
 - **37+ icons** in three categories (Standard, Themed, States), picked from a visual icon window.
 - **A setup guide** on first login: start with the defaults, or choose your icon, size and position with a live preview.
@@ -34,7 +34,7 @@ A floating "!" over every quest mob and item you still need, with live progress 
 - **Sound when an objective completes**: pick from several sounds, hear each one first, set its volume.
 - **Hide during the fight** (optional): a mob fighting you loses its icon, back if it survives.
 - **Anchor and position**: top, bottom, left or right of the nameplate, then fine-tune X and Y.
-- **Quest items can have their own look** (icon, float, glow).
+- **Bag on loot mobs** (optional): mobs that drop an item for your quest show a bag instead.
 - **Quick themes**: Classic, Subtle or Flashy in one click.
 - **Color by quest type**: daily quests in blue, group quests in red.
 - **Questie as a helper**: with Questie active, its data fills in counts the game doesn't show. Without Questie nothing changes.
@@ -62,7 +62,7 @@ A floating "!" over every quest mob and item you still need, with live progress 
 
 - Made for **WoW Forever**.
 - Not in dungeons and raids: the game locks nameplates and quest information there for every addon (Questie does the same). The icons come back as soon as you leave.
-- Quest items use the game's interact soft target, so the nearest item in front of you shows the icon.
+- Quest items on the ground (crates, herbs) have no icon since v1.2.14: the game only shows addons the nearest one. ForeverLootSparkles keeps the game's own sparkle on them.
 - Works alongside ForeverLootSparkles.
 
 Found a bug or have an idea? Leave a comment or open an issue on [GitHub](https://github.com/cscoder69/CSCoder_QuestIndicator/issues).

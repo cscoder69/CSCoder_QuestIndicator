@@ -1,6 +1,6 @@
 -- CS.Coder - Quest Indicator
 -- A floating quest "!" above the nameplate of every mob you still need for an active quest,
--- and over the nearest quest object in front of you (herbs, sprouts, crates...).
+-- (up to 1.2.13 also over the nearest quest item on the ground: removed, see RestoreObjectCVars).
 --
 -- Settings: Options > AddOns > CS.Coder > Quest Indicator, the minimap button, or /cqi.
 -- Nameplates must be on (V) for the mob icons.
@@ -14,18 +14,12 @@ local SUBTITLE = "Quest Indicator"
 local DEFAULTS = {
 	active = true,       -- master switch: the whole addon on or off
 	enabled = true,      -- icons over quest mobs
-	objects = true,      -- icon over the soft-targeted quest object in the world
 	style = "standard/classic_gold", -- icon style: "category/name" (file in icons\)
 	scale = 1.5,         -- mob icon size
 	offsetX = 0,         -- mob icon X
 	offset = -15,        -- mob icon Y (above the nameplate)
 	anchor = "top",      -- mob icon side of the nameplate: "top", "bottom", "left", "right"
-	objectAnchor = "top", -- object icon side of its nameplate
-	objectScale = 1.5,   -- object icon size
-	objectOffsetX = 0,   -- object icon X
-	objectOffset = 10,   -- object icon Y (above the object)
 	progress = true,     -- objective count ("8/12") on quest mobs
-	objectProgress = true, -- the same count on the quest item icon
 	progressAttach = true, -- true: X/Y from the icon (follows it); false: X/Y from the nameplate
 	progressFloat = true,  -- bobs up and down with the icon (when the icon floats)
 	progressSize = 13,   -- its font size
@@ -42,12 +36,8 @@ local DEFAULTS = {
 	bounceSpeed = 0.9,   -- seconds for one move up (lower = faster)
 	glow = false,        -- glowing star behind the icon
 	glowAlpha = 0.55,    -- glow intensity
-	objectOwnLook = false, -- quest items use the object* look below instead of the mobs' one
-	objectStyle = "standard/classic_gold", -- their icon
 	lootIcon = false,    -- a bag instead of the icon on mobs that drop an item for your quest
 	lootStyle = "loot/bag_leather", -- that bag
-	objectBounce = true,  -- their float
-	objectGlow = false,   -- their glow
 	colorByType = true,  -- daily/repeatable in blue, group/elite in red
 	combat = "show",     -- "show", "fade" or "hide" the icons in combat
 	minimap = true,      -- minimap button
@@ -117,7 +107,6 @@ local function IconPath(style)
 end
 local GLOW_TEXTURE = "Interface\\Cooldown\\star4"
 local RECHECK_SECONDS = 1.0 -- tooltip data can arrive a moment after the plate appears
-local SOFT = "softinteract"  -- the game's interaction soft target (one world object)
 local FADE_ALPHA = 0.35
 -- (high: the level alert, not a quest kind. One clearly different shade per level above you:
 -- 2 = light red, 3 = red, 4 or more = full red.)
@@ -208,10 +197,8 @@ local function ProgressColor(fraction)
 	return { 1 - (fraction - 0.5) * 2, 1, 0.1 }
 end
 
--- Quest objects need both the master switch and their own option.
-local function ObjectsOn() return db.active and db.objects end
 local UsablePlate -- defined with the icons
-local RefreshSoftObject, EnableObjectNameplates, RestoreObjectCVars -- soft-target objects
+local RestoreObjectCVars -- puts back the game settings quest items needed (up to 1.2.13)
 local RefreshControls, UpdatePreview, UpdateMinimapButton, UpdateGates, LayoutTabs -- options UI
 local settingsScroll -- the scrolling settings page
 
@@ -299,21 +286,6 @@ end
 function Hidden.Table(value)
 	return not Hidden.Value(value) and type(value) == "table" and not (issecrettable and issecrettable(value))
 end
--- Whether a unit token points at something: on WoW Forever (client 1.60.1.71427, a player's report)
--- UnitExists("softinteract") answers false for a game object while UnitName still names it.
-function Hidden.Exists(unit)
-	if UnitExists(unit) then return true end
-	local name = UnitName and UnitName(unit)
-	return Hidden.Value(name) or name ~= nil
-end
--- A world object (chest, plant, Elune's Tear...): UnitIsGameObject, or its GUID's kind when that says no
--- (it can, like UnitExists, for the soft-interact object).
-function Hidden.IsObject(unit)
-	if UnitIsGameObject and UnitIsGameObject(unit) then return true end
-	local guid = UnitGUID and UnitGUID(unit)
-	return not Hidden.Value(guid) and type(guid) == "string" and guid:find("^GameObject%-") ~= nil
-end
-
 -- Reads tooltip lines (TooltipInfo data or plain strings) and answers: true = still needed,
 -- false = quest-related but finished, nil = not quest-related, Hidden.UNKNOWN = the game hides them.
 -- Then the quest title and the progress of the first unfinished objective ("3/10").
@@ -560,7 +532,7 @@ local function IsQuestMob(unit)
 end
 
 ---------------------------------------------------------------------------------------------
--- Icons (quest mobs, the soft-targeted object and the options preview share one frame type)
+-- Icons (quest mobs and the options preview share one frame type)
 ---------------------------------------------------------------------------------------------
 
 local function CombatAlpha()
@@ -579,7 +551,7 @@ end
 local ATTACH_GAP = 2
 local function PlaceText(f, wave, full)
 	local text, label = f.text, f.text.label
-	local lift = wave * db.bounceHeight * (f.isObject and db.objectScale or db.scale)
+	local lift = wave * db.bounceHeight * db.scale
 	if full then
 		text:ClearAllPoints()
 		label:ClearAllPoints()
@@ -592,23 +564,14 @@ local function PlaceText(f, wave, full)
 	end
 end
 
--- "style", "bounce" or "glow" for this icon: quest items with their own look use objectStyle,
--- objectBounce and objectGlow; everything else uses the shared setting. (A fixed table: the
--- float asks every frame.)
-local Look
-do
-	local OBJECT_LOOK = { style = "objectStyle", bounce = "objectBounce", glow = "objectGlow" }
-	function Look(f, key)
-		if f.isObject and db.objectOwnLook then return db[OBJECT_LOOK[key]] end
-		return db[key]
-	end
-end
+-- "style", "bounce" or "glow" for this icon (one look for every icon since quest items went in 1.2.14).
+local function Look(_, key) return db[key] end
 
 local function StyleIcon(f)
 	-- Texture and tint: with "color by quest type" the coloured styles swap to their blue/red
 	-- sibling and the others are tinted.
 	local style, tint = Look(f, "style"), nil
-	if f.loot and db.lootIcon and not f.isObject then style = db.lootStyle end -- "Bag on loot mobs" (mobs only)
+	if f.loot and db.lootIcon then style = db.lootStyle end -- "Bag on loot mobs"
 	local kind = f.kind or "normal"
 	if db.colorByType and KIND_TINT[kind] then
 		local sibling = KIND_SIBLING[style]
@@ -623,15 +586,14 @@ local function StyleIcon(f)
 	end
 	if tint then f.icon:SetVertexColor(tint[1], tint[2], tint[3]) else f.icon:SetVertexColor(1, 1, 1) end
 
-	local scale = f.isObject and db.objectScale or db.scale
+	local scale = db.scale
 	f:SetScale(scale * (f.previewRatio or 1))
 	f:SetAlpha(f.isPreview and 1 or CombatAlpha())
 
-	-- Progress text ("8/12", on mobs and, if wanted, on the quest item). It has its own size and
+	-- Progress text ("8/12"). It has its own size and
 	-- position: the frame undoes the icon's scale, so its size and X/Y don't change with the icon size.
 	local text = f.text
-	local wanted = f.isObject and db.objectProgress or (not f.isObject and db.progress)
-	local showText = wanted and f.progressValue ~= nil
+	local showText = db.progress and f.progressValue ~= nil
 	text:SetShown(showText)
 	if showText then
 		local label = text.label
@@ -693,12 +655,7 @@ end
 
 local function AnchorIcon(f, plate)
 	f:ClearAllPoints()
-	local anchor, x, y
-	if f.isObject then
-		anchor, x, y = db.objectAnchor, db.objectOffsetX, db.objectOffset
-	else
-		anchor, x, y = db.anchor, db.offsetX, db.offset
-	end
+	local anchor, x, y = db.anchor, db.offsetX, db.offset
 	local points = ICON_ANCHORS[anchor] or ICON_ANCHORS.top
 	local target = (anchor ~= "top" and PlateBar(plate)) or plate
 	f:SetPoint(points[1], target, points[2], x, y)
@@ -808,7 +765,7 @@ local function ShowIcon(unit, plate, kind, progress, level, loot)
 	end
 	f = table.remove(pool) or CreateIcon()
 	icons[unit] = f
-	f.unit, f.isObject, f.kind, f.progressValue, f.questLevel, f.loot = unit, unit == SOFT, kind, progress, level, loot
+	f.unit, f.kind, f.progressValue, f.questLevel, f.loot = unit, kind, progress, level, loot
 	f:SetParent(plate)
 	f:SetFrameStrata("LOW")
 	AnchorIcon(f, plate)
@@ -882,6 +839,8 @@ local function InstanceHidden()
 end
 
 local function Refresh(unit)
+	-- (a world object's plate, the interaction soft target's: quest items have no icon since 1.2.14)
+	if unit == "softinteract" then HideIcon(unit) return end
 	local plate = UsablePlate(unit)
 	if db.active and db.enabled and plate and not InstanceHidden() then
 		local needed, kind, progress, level, loot = IsQuestMob(unit)
@@ -902,9 +861,8 @@ local function RefreshAll()
 	if not (C_NamePlate and C_NamePlate.GetNamePlates) then return end
 	for _, plate in ipairs(C_NamePlate.GetNamePlates()) do
 		local unit = plate.namePlateUnitToken or (plate.UnitFrame and plate.UnitFrame.unit)
-		if unit and unit ~= SOFT then Refresh(unit) end
+		if unit then Refresh(unit) end
 	end
-	RefreshSoftObject()
 	for unit in pairs(icons) do
 		if not UsablePlate(unit) then HideIcon(unit) end
 	end
@@ -925,7 +883,7 @@ local function ApplySettings()
 		AnchorIcon(f, f:GetParent())
 		StyleIcon(f)
 	end
-	if ObjectsOn() then EnableObjectNameplates() else RestoreObjectCVars() end
+	RestoreObjectCVars()
 	if UpdatePreview then UpdatePreview() end
 	if UpdateGates then UpdateGates() end
 	if UpdateMinimapButton then UpdateMinimapButton() end
@@ -933,8 +891,7 @@ local function ApplySettings()
 end
 
 ---------------------------------------------------------------------------------------------
--- Icon over the soft-targeted quest object. World objects only get a nameplate as the game's
--- interaction soft target ("softinteract", one object at a time, the nearest in front of you).
+-- Quest log scan, objective sounds and the ready alert.
 ---------------------------------------------------------------------------------------------
 
 local objectiveStates = {} -- questID -> { [objective index] = finished }, to hear one complete
@@ -1042,114 +999,17 @@ function RebuildObjectiveTexts()
 end
 end
 
--- Returns: still needed?, quest kind, progress text.
-local function IsQuestObject(unit)
-	if not Hidden.IsObject(unit) then return false end
-	local state, title, progress = ByTooltipInfo(unit)
-	if state == Hidden.UNKNOWN then return Hidden.UNKNOWN end -- objects' tooltips turn secret in combat
-	if state == true then return questLog.FromTitle(title, progress) end
-	if state == false then return false end
-	-- The tooltip says nothing: Questie (if loaded), then the quest log.
-	local found, kind, extra, level = questLog.FromQuestie(unit)
-	if found then return true, kind, extra, level end
-	return questLog.FromName(unit)
-end
-
--- Cvars this addon depends on. Other addons (e.g. ForeverLootSparkles) change the same ones and
--- put them back when their own options go off, so they are re-applied on CVAR_UPDATE.
--- Original values are saved and restored when "objects" is switched off here.
-local OBJECT_CVARS = {
-	SoftTargetIconGameObject = 1,      -- world objects can get a nameplate
-	SoftTargetInteractRange = 60,      -- find objects further away (the client caps it lower)
-	SoftTargetInteractOnlyInRange = 0, -- also objects outside the interact range
-}
-local GATE_CVAR = "SoftTargetNameplateInteract" -- nameplate on the interaction soft target
-local WATCHED_CVARS = { softtargetinteract = true, softtargetnameplateinteract = true }
-for name in pairs(OBJECT_CVARS) do WATCHED_CVARS[name:lower()] = true end
-local pendingCVars       -- "apply" or "restore" once combat ends
--- writing: our own SetCVar is running (its CVAR_UPDATE is ours, not another addon's).
--- queued: a re-apply is already scheduled. recent/since: re-applies in the last few seconds,
--- so two addons that keep undoing each other can't loop forever.
--- gateOpened: the quest-object gate (see UpdateGate) was opened by this addon.
-local cvarGuard = { writing = false, queued = false, recent = 0, since = 0, gateOpened = false }
-
-local function GetCV(name)
-	local ok, value = pcall(C_CVar.GetCVar, name)
-	if ok then return value end
-end
-
--- Writes only when the value changes; remembers the player's original the first time.
-local function SetCV(name, value, remember)
-	local current = GetCV(name)
-	if current == nil or tostring(current) == tostring(value) then return end
-	if remember then
-		root.savedCVars = root.savedCVars or {}
-		if root.savedCVars[name] == nil then root.savedCVars[name] = current end
-	end
-	cvarGuard.writing = true
-	pcall(C_CVar.SetCVar, name, value)
-	cvarGuard.writing = false
-end
-
-function EnableObjectNameplates()
-	if not (C_CVar and C_CVar.SetCVar) then return end
-	if InCombatLockdown() then pendingCVars = "apply"; return end
-	if tonumber(GetCV("SoftTargetInteract") or 0) == 0 then SetCV("SoftTargetInteract", 3, true) end
-	for name, value in pairs(OBJECT_CVARS) do
-		if name == "SoftTargetInteractRange" then
-			if (tonumber(GetCV(name)) or 0) < value then SetCV(name, value, true) end
-		else
-			SetCV(name, value, true)
-		end
-	end
-end
-
+-- Quest items on the ground had an icon up to 1.2.13: the game gives addons only the nearest world
+-- object in front of you (the interaction soft target), so it could show on one at a time, and that
+-- needed game settings changed (the player's originals kept in root.savedCVars). Removed in 1.2.14
+-- (the user's decision): the originals go back once, and the soft target's nameplate, which the
+-- addon opened for quest objects, is closed again. In combat game settings can't change: after it.
 function RestoreObjectCVars()
-	if not (C_CVar and C_CVar.SetCVar) then return end
-	if InCombatLockdown() then pendingCVars = "restore"; return end
-	if cvarGuard.gateOpened then cvarGuard.gateOpened = false; SetCV(GATE_CVAR, 0) end
-	for name, value in pairs(root.savedCVars or {}) do pcall(C_CVar.SetCVar, name, value) end
+	if not (root and root.savedCVars) or not (C_CVar and C_CVar.SetCVar) then return end
+	if InCombatLockdown() then return end -- (tried again when combat ends: PLAYER_REGEN_ENABLED)
+	pcall(C_CVar.SetCVar, "SoftTargetNameplateInteract", 0)
+	for name, value in pairs(root.savedCVars) do pcall(C_CVar.SetCVar, name, value) end
 	root.savedCVars = nil
-end
-
-local function IsLoaded(addon)
-	return C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded(addon) or false
-end
-
--- Opens the soft target's nameplate for quest objects only, so NPCs and mailboxes don't get one.
--- When ForeverLootSparkles is loaded it manages the plate for ore, herbs and corpses itself.
-local function UpdateGate(isQuest)
-	if InCombatLockdown() or not (C_CVar and C_CVar.SetCVar) then return end
-	if isQuest then
-		if tostring(GetCV(GATE_CVAR)) ~= "1" then
-			SetCV(GATE_CVAR, 1)
-			cvarGuard.gateOpened = true
-		end
-	elseif cvarGuard.gateOpened then
-		cvarGuard.gateOpened = false
-		local othersWantIt = IsLoaded("ForeverLootSparkles") and Hidden.Exists(SOFT)
-			and (Hidden.IsObject(SOFT) or UnitIsDead(SOFT))
-		if not othersWantIt then SetCV(GATE_CVAR, 0) end
-	end
-end
-
-function RefreshSoftObject()
-	if not ObjectsOn() or InstanceHidden() then
-		UpdateGate(false)
-		HideIcon(SOFT)
-		return
-	end
-	local isQuest, kind, progress, level = false, nil, nil, nil
-	if Hidden.Exists(SOFT) then isQuest, kind, progress, level = IsQuestObject(SOFT) end
-	if isQuest == Hidden.UNKNOWN then return end -- hidden by the game for now: keep gate and icon as they are
-	UpdateGate(isQuest)
-	local plate = UsablePlate(SOFT)
-	if isQuest and plate then
-		if icons[SOFT] and icons[SOFT]:GetParent() ~= plate then HideIcon(SOFT) end
-		ShowIcon(SOFT, plate, kind, progress, level)
-	else
-		HideIcon(SOFT) -- the plate follows the gate; NAME_PLATE_UNIT_ADDED shows the icon
-	end
 end
 
 ---------------------------------------------------------------------------------------------
@@ -1166,8 +1026,11 @@ local function FillDefaults(profile)
 	if not VALID_STYLE[profile.style] then profile.style = DEFAULT_STYLE end
 	if not VALID_STYLE[profile.lootStyle] then profile.lootStyle = DEFAULTS.lootStyle end
 	if not QUEST_SOUNDS[profile.soundChoice] then profile.soundChoice = DEFAULTS.soundChoice end
-	for _, key in ipairs({ "anchor", "objectAnchor" }) do
-		if not ICON_ANCHORS[profile[key]] then profile[key] = "top" end
+	if not ICON_ANCHORS[profile.anchor] then profile.anchor = "top" end
+	-- (quest items' own settings, gone with them in 1.2.14)
+	for _, key in ipairs({ "objects", "objectAnchor", "objectScale", "objectOffsetX", "objectOffset", "objectProgress",
+		"objectOwnLook", "objectStyle", "objectBounce", "objectGlow" }) do
+		profile[key] = nil
 	end
 	return profile
 end
@@ -1995,24 +1858,9 @@ local function BuildPreview(pane, width)
 	mobName:SetPoint("BOTTOM", bar, "TOP", 0, 2)
 	Loc(mobName, "PREVIEW_MOB")
 
-	-- Quest item, lower half.
-	local item = CreateFrame("Frame", nil, box)
-	item:SetSize(100, 30)
-	item:SetPoint("BOTTOM", box, "BOTTOM", 0, 26)
-	local crate = item:CreateTexture(nil, "ARTWORK")
-	crate:SetSize(28, 28)
-	crate:SetPoint("CENTER", 0, 2)
-	crate:SetTexture("Interface\\Icons\\INV_Crate_01")
-	local itemName = item:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
-	itemName:SetPoint("TOP", crate, "BOTTOM", 0, -2)
-	Loc(itemName, "PREVIEW_OBJECT")
-
 	p.mob = CreateIcon()
 	p.mob:SetParent(plate)
 	p.mob.plate, p.mob.isPreview, p.mob.kind, p.mob.progressValue = plate, true, "normal", "8/12"
-	p.object = CreateIcon()
-	p.object:SetParent(item)
-	p.object.plate, p.object.isPreview, p.object.isObject, p.object.kind, p.object.progressValue = item, true, true, "normal", "1/4"
 	p.box, p.plate, p.bar = box, plate, bar
 	plate.previewBar = bar -- side anchors use the bar, as on real plates
 	box:SetScript("OnShow", function() UpdatePreview() end)
@@ -2046,17 +1894,15 @@ function UpdatePreview()
 	if not db then return end
 	for _, p in ipairs(previews) do
 		ApplyPlateGeometry(p)
-		for _, f in ipairs({ p.mob, p.object }) do
-			-- The icons are created at LOW strata: lift them into the window.
-			f:SetFrameStrata(p.box:GetFrameStrata())
-			f:SetFrameLevel(p.box:GetFrameLevel() + 10)
-			AnchorIcon(f, f.plate)
-			f:Show()
-			StyleIcon(f)
-		end
-		-- A switched-off kind is shown faded.
-		p.mob:SetAlpha((db.active and db.enabled) and 1 or 0.25)
-		p.object:SetAlpha((db.active and db.objects) and 1 or 0.25)
+		local f = p.mob
+		-- The icon is created at LOW strata: lift it into the window.
+		f:SetFrameStrata(p.box:GetFrameStrata())
+		f:SetFrameLevel(p.box:GetFrameLevel() + 10)
+		AnchorIcon(f, f.plate)
+		f:Show()
+		StyleIcon(f)
+		-- Switched off: shown faded.
+		f:SetAlpha((db.active and db.enabled) and 1 or 0.25)
 	end
 end
 
@@ -2077,13 +1923,12 @@ end
 
 local bobber = CreateFrame("Frame")
 bobber:SetScript("OnUpdate", function()
-	if not (db and (db.bounce or (db.objectOwnLook and db.objectBounce))) then return end
+	if not (db and db.bounce) then return end
 	local now = GetTime()
 	for _, f in pairs(icons) do Bob(f, now) end
 	for _, p in ipairs(previews) do
 		if p.box:IsVisible() then
 			Bob(p.mob, now)
-			Bob(p.object, now)
 		end
 	end
 end)
@@ -2142,11 +1987,9 @@ local LEFT, TOP = 16, -96
 local PREVIEW_WIDTH, PREVIEW_HEIGHT = 400, 400 -- the preview window: room for a real-size plate with icons on any side
 
 -- Settings each tab owns, for its "Reset this tab" button.
-local DISPLAY_KEYS = { "active", "enabled", "objects", "anchor", "scale", "offsetX", "offset",
-	"objectAnchor", "objectScale", "objectOffsetX", "objectOffset" }
-local ICON_KEYS = { "style", "bounce", "bounceHeight", "bounceSpeed", "glow", "glowAlpha",
-	"objectOwnLook", "objectStyle", "objectBounce", "objectGlow", "lootIcon", "lootStyle" }
-local PROGRESS_KEYS = { "progress", "objectProgress", "progressPulse", "progressAttach", "progressFloat", "progressSize", "progressFont",
+local DISPLAY_KEYS = { "active", "enabled", "anchor", "scale", "offsetX", "offset" }
+local ICON_KEYS = { "style", "bounce", "bounceHeight", "bounceSpeed", "glow", "glowAlpha", "lootIcon", "lootStyle" }
+local PROGRESS_KEYS = { "progress", "progressPulse", "progressAttach", "progressFloat", "progressSize", "progressFont",
 	"progressOutline", "progressColor", "progressFormat", "progressShadow", "progressX", "progressY" }
 local BEHAVIOR_KEYS = { "colorByType", "combat", "minimap", "minimapAngle", "sound", "soundChoice",
 	"soundVolume", "doneCheck", "readyAlert", "minimapSummary", "hideWhileFighting", "highLevelRed" }
@@ -2178,23 +2021,19 @@ end
 local On = {}
 function On.AddonOn() return db.active end
 function On.MobsOn() return db.active and db.enabled end
-function On.ItemsOn() return db.active and db.objects end
-function On.AnyIconOn() return db.active and (db.enabled or db.objects) end
-function On.ItemLookOn() return On.ItemsOn() and db.objectOwnLook end
+function On.AnyIconOn() return On.MobsOn() end
 function On.LootOn() return On.MobsOn() and db.lootIcon end
-function On.AnyFloat() return db.bounce or (db.objectOwnLook and db.objectBounce) end
-function On.AnyGlow() return db.glow or (db.objectOwnLook and db.objectGlow) end
-function On.FloatOn() return On.AnyIconOn() and On.AnyFloat() end
-function On.GlowOn() return On.AnyIconOn() and On.AnyGlow() end
--- The text's look applies while either count is on.
-function On.ProgressOn() return (On.MobsOn() and db.progress) or (On.ItemsOn() and db.objectProgress) end
+function On.AnyFloat() return db.bounce end
+function On.FloatOn() return On.AnyIconOn() and db.bounce end
+function On.GlowOn() return On.AnyIconOn() and db.glow end
+function On.ProgressOn() return On.MobsOn() and db.progress end
 
 local function GateCheck(condition, check)
 	Gate(condition, check, check.labelFS, check.noteFS)
 	return check
 end
 
--- Two columns per section: related groups side by side (mobs | items, float | glow, ...).
+-- Two columns per section: related groups side by side (float | glow, ...).
 local COL1, COL2 = LEFT, LEFT + 290
 local COLUMN_DROPDOWN = 200
 
@@ -2223,12 +2062,6 @@ local function BuildDisplayTab(tab)
 	Gate(On.MobsOn, AddSlider(tab, "ICON_SIZE", "scale", 0.5, 3.0, 0.05, COL1 + 4, y - 80, "%.2f"))
 	Gate(On.MobsOn, AddSlider(tab, "POS_X", "offsetX", -POSITION_RANGE, POSITION_RANGE, 1, COL1 + 4, y - 120, "%d"))
 	Gate(On.MobsOn, AddSlider(tab, "POS_Y", "offset", -POSITION_RANGE, POSITION_RANGE, 1, COL1 + 4, y - 160, "%d"))
-
-	GateCheck(On.AddonOn, AddSectionCheck(tab, "QUEST_ITEMS", "objects", COL2, y))
-	AddAnchorMenu(tab, "objectAnchor", "objectOffsetX", "objectOffset", COL2 + 4, y - 26, On.ItemsOn)
-	Gate(On.ItemsOn, AddSlider(tab, "ICON_SIZE", "objectScale", 0.5, 3.0, 0.05, COL2 + 4, y - 80, "%.2f"))
-	Gate(On.ItemsOn, AddSlider(tab, "POS_X", "objectOffsetX", -POSITION_RANGE, POSITION_RANGE, 1, COL2 + 4, y - 120, "%d"))
-	Gate(On.ItemsOn, AddSlider(tab, "POS_Y", "objectOffset", -POSITION_RANGE, POSITION_RANGE, 1, COL2 + 4, y - 160, "%d"))
 end
 
 -- The objective count ("8/12") next to quest mobs: everything about it is its own.
@@ -2236,12 +2069,11 @@ local function BuildProgressTab(tab)
 	AddResetTabButton(tab, function() ResetKeys(PROGRESS_KEYS) end)
 	-- Left: what it does. Right: how it looks.
 	GateCheck(On.MobsOn, AddCheck(tab, "PROGRESS", "PROGRESS_TIP", "progress", COL1, TOP))
-	GateCheck(On.ItemsOn, AddCheck(tab, "PROGRESS_ITEMS", "PROGRESS_ITEMS_TIP", "objectProgress", COL1, TOP - 48))
-	GateCheck(On.ProgressOn, AddCheck(tab, "PROGRESS_ATTACH", "PROGRESS_ATTACH_TIP", "progressAttach", COL1, TOP - 96))
+	GateCheck(On.ProgressOn, AddCheck(tab, "PROGRESS_ATTACH", "PROGRESS_ATTACH_TIP", "progressAttach", COL1, TOP - 48))
 	-- Floating with the icon needs the icon's own Float.
 	GateCheck(function() return On.ProgressOn() and On.AnyFloat() end,
-		AddCheck(tab, "PROGRESS_FLOAT", "PROGRESS_FLOAT_TIP", "progressFloat", COL1, TOP - 144))
-	Gate(On.ProgressOn, AddSlider(tab, "TEXT_SIZE", "progressSize", 8, 32, 1, COL1 + 4, TOP - 198, "%d"))
+		AddCheck(tab, "PROGRESS_FLOAT", "PROGRESS_FLOAT_TIP", "progressFloat", COL1, TOP - 96))
+	Gate(On.ProgressOn, AddSlider(tab, "TEXT_SIZE", "progressSize", 8, 32, 1, COL1 + 4, TOP - 150, "%d"))
 
 	local function Choice(key) return function() return db[key] end end
 	local function SetChoice(key) return function(value) db[key] = value; ApplySettings() end end
@@ -2269,9 +2101,9 @@ end
 local function BuildIconTab(tab)
 	-- Quick themes: one click sets size, float, glow and text size (the icon itself stays).
 	local THEMES = {
-	classic = { scale = 1.5, objectScale = 1.5, bounce = true, bounceHeight = 7, bounceSpeed = 0.9, glow = false, glowAlpha = 0.55, progressSize = 13 },
-	subtle = { scale = 1.0, objectScale = 1.0, bounce = false, glow = false, progressSize = 11 },
-	flashy = { scale = 2.0, objectScale = 2.0, bounce = true, bounceHeight = 12, bounceSpeed = 0.7, glow = true, glowAlpha = 0.85, progressSize = 15 },
+	classic = { scale = 1.5, bounce = true, bounceHeight = 7, bounceSpeed = 0.9, glow = false, glowAlpha = 0.55, progressSize = 13 },
+	subtle = { scale = 1.0, bounce = false, glow = false, progressSize = 11 },
+	flashy = { scale = 2.0, bounce = true, bounceHeight = 12, bounceSpeed = 0.7, glow = true, glowAlpha = 0.85, progressSize = 15 },
 }
 	local THEME_ORDER = { "classic", "subtle", "flashy" }
 	AddResetTabButton(tab, function() ResetKeys(ICON_KEYS) end)
@@ -2292,20 +2124,8 @@ local function BuildIconTab(tab)
 	GateCheck(On.AnyIconOn, AddSectionCheck(tab, "GLOW_SECTION", "glow", COL2, y))
 	Gate(On.GlowOn, AddSlider(tab, "GLOW_INTENSITY", "glowAlpha", 0.1, 1.0, 0.05, COL2 + 4, y - 22, "%.2f"))
 
-	-- Quest items can have a look of their own (icon, float, glow); then the above is for mobs.
-	y = y - 112
-	GateCheck(On.ItemsOn, AddSectionCheck(tab, "ITEM_LOOK", "objectOwnLook", COL1, y))
-	local note = tab:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
-	note:SetPoint("TOPLEFT", COL1 + 26, y - 18)
-	note:SetWidth(560)
-	note:SetJustifyH("LEFT")
-	Gate(On.ItemsOn, Loc(note, "ITEM_LOOK_TIP"))
-	Gate(On.ItemLookOn, AddIconPicker(tab, COL1 + 4, y - 50, "objectStyle"))
-	GateCheck(On.ItemLookOn, AddCheck(tab, "FLOAT", nil, "objectBounce", COL2, y - 48))
-	GateCheck(On.ItemLookOn, AddCheck(tab, "GLOW_SECTION", nil, "objectGlow", COL2, y - 80))
-
 	-- Mobs that drop an item for your quest can show a bag instead (off by default).
-	y = y - 130
+	y = y - 112
 	GateCheck(On.MobsOn, AddCheck(tab, "LOOT_ICON", "LOOT_ICON_TIP", "lootIcon", COL1, y))
 	Gate(On.LootOn, AddIconPicker(tab, COL2 + 4, y + 2, "lootStyle"))
 end
@@ -2546,7 +2366,7 @@ function ShowDebug()
 	Add("locale", GetLocale and GetLocale())
 	Add("language", root.language)
 	Add("profile", ActiveProfileName())
-	for _, key in ipairs({ "active", "enabled", "objects", "progress", "objectProgress", "sound", "soundVolume", "style", "anchor" }) do
+	for _, key in ipairs({ "active", "enabled", "progress", "sound", "soundVolume", "style", "anchor" }) do
 		Add(key, db[key])
 	end
 	if IsInInstance then
@@ -2654,7 +2474,7 @@ end
 -- TOP right under its heading.
 local SETTINGS_SECTIONS = {
 	{ key = "TAB_DISPLAY", build = BuildDisplayTab, height = 258 },
-	{ key = "TAB_ICON", build = BuildIconTab, height = 372 },
+	{ key = "TAB_ICON", build = BuildIconTab, height = 242 },
 	{ key = "TAB_PROGRESS", build = BuildProgressTab, height = 340 },
 	{ key = "TAB_BEHAVIOR", build = BuildBehaviorTab, height = 388 },
 }
@@ -3068,10 +2888,8 @@ local function BuildWizard()
 	local showPage = NewPage()
 	AddWizardText(showPage, "WIZ_SHOW_TITLE", "WIZ_SHOW_TEXT")
 	AddCheck(showPage, "QUEST_MOBS", "WIZ_MOBS_TIP", "enabled", 28, -126)
-	AddCheck(showPage, "QUEST_ITEMS", "WIZ_ITEMS_TIP", "objects", 28, -176)
-	AddCheck(showPage, "PROGRESS", "PROGRESS_TIP", "progress", 28, -226)
-	AddCheck(showPage, "PROGRESS_ITEMS", "PROGRESS_ITEMS_TIP", "objectProgress", 28, -276)
-	AddCheck(showPage, "SOUND", "SOUND_TIP", "sound", 28, -326)
+	AddCheck(showPage, "PROGRESS", "PROGRESS_TIP", "progress", 28, -176)
+	AddCheck(showPage, "SOUND", "SOUND_TIP", "sound", 28, -226)
 
 	-- 4. Combat and warnings.
 	local extraPage = NewPage()
@@ -3295,8 +3113,6 @@ else
 end
 events:RegisterEvent("PLAYER_REGEN_DISABLED")
 events:RegisterEvent("PLAYER_REGEN_ENABLED")
-pcall(events.RegisterEvent, events, "PLAYER_SOFT_INTERACT_CHANGED")
-pcall(events.RegisterEvent, events, "CVAR_UPDATE")
 pcall(events.RegisterEvent, events, "UNIT_THREAT_LIST_UPDATE") -- "hide while fighting it"
 pcall(events.RegisterEvent, events, "PLAYER_LEVEL_UP") -- "warn about high-level quests"
 
@@ -3304,21 +3120,12 @@ pcall(events.RegisterEvent, events, "PLAYER_LEVEL_UP") -- "warn about high-level
 -- QUEST_LOG_UPDATE several times per kill, loot or accept, and nameplates come and go in
 -- groups: one quest log rebuild and one quest item check per burst instead of one per event.
 -- (0.1 s stays well inside the 3 s window of the check mark.)
-local later = { questLog = false, soft = false, measure = false }
+local later = { questLog = false, measure = false }
 local function FlushQuestLog()
 	later.questLog = false
 	if not db then return end
 	RebuildQuestTitles(); RebuildObjectiveTexts()
 	RefreshAll()
-end
-local function FlushSoft()
-	later.soft = false
-	if db then RefreshSoftObject() end
-end
-local function QueueSoft()
-	if later.soft then return end
-	later.soft = true
-	C_Timer.After(0, FlushSoft)
 end
 
 events:SetScript("OnEvent", function(_, event, arg1)
@@ -3335,21 +3142,17 @@ events:SetScript("OnEvent", function(_, event, arg1)
 	end
 	if not db then return end
 	if event == "NAME_PLATE_UNIT_ADDED" then
-		if arg1 ~= SOFT then
-			Refresh(arg1)
-			-- Enemy plates are what the preview imitates; measure one per session once it is laid
-			-- out (one at a time, and never inside instances, where plates can't be measured).
-			if not plateMeasured and not later.measure and not (IsInInstance and IsInInstance())
-				and UnitCanAttack and UnitCanAttack("player", arg1) then
-				later.measure = true
-				local unit = arg1
-				C_Timer.After(0.2, function() later.measure = false; MeasurePlate(unit) end)
-			end
+		Refresh(arg1)
+		-- Enemy plates are what the preview imitates; measure one per session once it is laid
+		-- out (one at a time, and never inside instances, where plates can't be measured).
+		if not plateMeasured and not later.measure and not (IsInInstance and IsInInstance())
+			and UnitCanAttack and UnitCanAttack("player", arg1) then
+			later.measure = true
+			local unit = arg1
+			C_Timer.After(0.2, function() later.measure = false; MeasurePlate(unit) end)
 		end
-		QueueSoft()
 	elseif event == "NAME_PLATE_UNIT_REMOVED" then
 		HideIcon(arg1)
-		QueueSoft()
 	elseif event == "PLAYER_LOGIN" then
 		ResolveCharacter() -- the character name is certain by now
 		if root.dialogVolume ~= nil and C_CVar and C_CVar.SetCVar then
@@ -3371,33 +3174,13 @@ events:SetScript("OnEvent", function(_, event, arg1)
 		RebuildQuestTitles(); RebuildObjectiveTexts()
 		RefreshControls()
 		ApplySettings()
-	elseif event == "PLAYER_SOFT_INTERACT_CHANGED" then
-		QueueSoft()
-	elseif event == "CVAR_UPDATE" then
-		-- Another addon changed a cvar we need: take it back next frame. Our own writes are
-		-- ignored, several changes at once make one re-apply, and after 20 re-applies within
-		-- 10 s we stop fighting (two addons undoing each other would loop forever).
-		if cvarGuard.writing or cvarGuard.queued or not ObjectsOn() then return end
-		if type(arg1) ~= "string" or not WATCHED_CVARS[arg1:lower()] then return end
-		local now = GetTime()
-		if now - cvarGuard.since > 10 then cvarGuard.since, cvarGuard.recent = now, 0 end
-		cvarGuard.recent = cvarGuard.recent + 1
-		if cvarGuard.recent > 20 then return end
-		cvarGuard.queued = true
-		C_Timer.After(0, function()
-			cvarGuard.queued = false
-			if ObjectsOn() then EnableObjectNameplates(); RefreshSoftObject() end
-		end)
 	elseif event == "PLAYER_REGEN_DISABLED" then
 		inCombat = true
 		UpdateCombatAlpha()
 	elseif event == "PLAYER_REGEN_ENABLED" then
 		inCombat = false
 		UpdateCombatAlpha()
-		local pending = pendingCVars
-		pendingCVars = nil
-		if pending == "apply" and ObjectsOn() then EnableObjectNameplates()
-		elseif pending == "restore" and not ObjectsOn() then RestoreObjectCVars() end
+		RestoreObjectCVars() -- (quest items' old game settings, if combat kept them from going back)
 		RefreshAll() -- (also brings back icons hidden while fighting a mob that survived)
 	elseif event == "PLAYER_LEVEL_UP" then
 		-- Quests above you are now closer: restyle the icons for the level alert (a moment
@@ -3448,30 +3231,7 @@ SlashCmdList.CSCODERQUESTINDICATOR = function(msg)
 		-- What the detection sees on the target: the game's answer, the tooltip data lines, the
 		-- drawn tooltip lines, and the result. For bug reports ("this mob has a quest, no icon").
 		local function Out(text) print("|cffffd200" .. TITLE .. "|r " .. text) end
-		if not UnitExists("target") then
-			-- No target: the quest object in front of you (the game's interaction soft target, which
-			-- can't be targeted). What the game gives for it, the cvars it needs, and the result.
-			local function S(v) return Hidden.Value(v) and "(hidden)" or tostring(v) end
-			Out("object: " .. S(UnitName(SOFT)) .. ", exists " .. tostring(UnitExists(SOFT))
-				.. ", object " .. tostring(Hidden.IsObject(SOFT)) .. ", guid " .. S(UnitGUID and UnitGUID(SOFT)))
-			local cv = {}
-			for _, name in ipairs({ "SoftTargetInteract", "SoftTargetIconGameObject", GATE_CVAR,
-				"SoftTargetInteractRange", "SoftTargetInteractOnlyInRange" }) do
-				cv[#cv + 1] = name:gsub("SoftTarget", "") .. "=" .. tostring(GetCV(name))
-			end
-			Out("cvars: " .. table.concat(cv, " "))
-			Out("items option " .. tostring(ObjectsOn()) .. ", plate " .. tostring(UsablePlate(SOFT) ~= nil)
-				.. ", icon " .. tostring(icons[SOFT] ~= nil and icons[SOFT]:IsShown()))
-			if Hidden.Exists(SOFT) then
-				local state, title, progress = ByTooltipInfo(SOFT)
-				Out("tooltip: " .. S(state) .. ", " .. S(title) .. ", " .. S(progress))
-				local isQuest, kind, p = IsQuestObject(SOFT)
-				Out(string.format("result: quest %s, kind %s, progress %s", S(isQuest), S(kind), S(p)))
-			else
-				Out("no object in front of you: walk up to the quest item and face it, then /cqi why")
-			end
-			return
-		end
+		if not UnitExists("target") then Out("target a mob first, then /cqi why") return end
 		local ok, related = pcall(C_QuestLog.UnitIsRelatedToActiveQuest, "target")
 		Out("related to a quest (game): " .. tostring(ok and related))
 		local data = C_TooltipInfo and C_TooltipInfo.GetUnit and C_TooltipInfo.GetUnit("target")

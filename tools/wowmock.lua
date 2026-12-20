@@ -118,7 +118,7 @@ if arg[2] == "v5" then
 	if env.CSCoderQuestIndicatorDB.chars["Alt - Realm"] ~= "Alt - Realm" or not alt or alt.scale ~= 1.5 then errors[#errors + 1] = "v5 migration: Alt not on its own copy of Default" end
 	print("v5 migration: Alt ->", env.CSCoderQuestIndicatorDB.chars["Alt - Realm"], "scale", alt and alt.scale)
 end
-for _, ev in ipairs({ "QUEST_LOG_UPDATE", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "CVAR_UPDATE", "PLAYER_SOFT_INTERACT_CHANGED" }) do
+for _, ev in ipairs({ "QUEST_LOG_UPDATE", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }) do
 	try(ev, eventFrame._scripts.OnEvent, eventFrame, ev, "SoftTargetInteract")
 end
 try("OnUpdate", eventFrame._scripts.OnUpdate, eventFrame, 2)
@@ -456,9 +456,8 @@ do
 	print("loot: option off -> own icon", MobTexture():find("bag_") == nil)
 	env.C_QuestLog.GetQuestObjectives = savedObjectives
 
-	-- A quest object as the interaction soft target: WoW Forever (client 1.60.1.71427) answers
-	-- UnitExists("softinteract") false for it while UnitName names it (a player's report: Elune's
-	-- Tear, Bathran's Hair). The object must still get its icon.
+	-- A quest object as the interaction soft target: quest items have no icon since 1.2.14, even
+	-- when another addon opens its nameplate and its tooltip lists one of our objectives.
 	local objPlate = newObject("NamePlate")
 	local savedExists, savedName, savedGUID = env.UnitExists, env.UnitName, rawget(env, "UnitGUID")
 	local savedForUnit = env.C_NamePlate.GetNamePlateForUnit
@@ -475,11 +474,10 @@ do
 		if unit == "softinteract" then return objPlate end
 		return savedForUnit(unit)
 	end
-	try("soft object", eventFrame._scripts.OnEvent, eventFrame, "PLAYER_SOFT_INTERACT_CHANGED")
 	try("soft object", eventFrame._scripts.OnEvent, eventFrame, "NAME_PLATE_UNIT_ADDED", "softinteract")
 	local objShown = false
 	for _, f in ipairs(frames) do if rawget(f, "unit") == "softinteract" and f._shown then objShown = true end end
-	print("object: marked though UnitExists says no", objShown)
+	print("object: quest item gets no icon", not objShown)
 	env.UnitExists, env.UnitName, env.UnitIsGameObject = savedExists, savedName, nil
 	rawset(env, "UnitGUID", savedGUID)
 	env.C_NamePlate.GetNamePlateForUnit = savedForUnit

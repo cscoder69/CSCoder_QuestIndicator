@@ -1,6 +1,6 @@
 ## Interface: 16001, 11509, 120105
 ## Title: CS.Coder - Quest Indicator
-## Notes: Floating, animated quest icon over the mobs and items you still need. Styles, preview, profiles, minimap button.
+## Notes: Floating, animated quest icon over the mobs you still need. Styles, preview, profiles, minimap button.
 ## Author: CS.Coder
 ## Version: @project-version@
 ## X-Curse-Project-ID: 1793185
