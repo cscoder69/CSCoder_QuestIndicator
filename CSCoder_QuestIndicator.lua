@@ -608,7 +608,7 @@ local function StyleIcon(f)
 	-- Texture and tint: with "color by quest type" the coloured styles swap to their blue/red
 	-- sibling and the others are tinted.
 	local style, tint = Look(f, "style"), nil
-	if f.loot and db.lootIcon and not f.isObject then style = db.lootStyle end -- "Bag for loot quests"
+	if f.loot and db.lootIcon and not f.isObject then style = db.lootStyle end -- "Bag on loot mobs" (mobs only)
 	local kind = f.kind or "normal"
 	if db.colorByType and KIND_TINT[kind] then
 		local sibling = KIND_SIBLING[style]
@@ -3448,7 +3448,30 @@ SlashCmdList.CSCODERQUESTINDICATOR = function(msg)
 		-- What the detection sees on the target: the game's answer, the tooltip data lines, the
 		-- drawn tooltip lines, and the result. For bug reports ("this mob has a quest, no icon").
 		local function Out(text) print("|cffffd200" .. TITLE .. "|r " .. text) end
-		if not UnitExists("target") then Out("target a mob first, then /cqi why") return end
+		if not UnitExists("target") then
+			-- No target: the quest object in front of you (the game's interaction soft target, which
+			-- can't be targeted). What the game gives for it, the cvars it needs, and the result.
+			local function S(v) return Hidden.Value(v) and "(hidden)" or tostring(v) end
+			Out("object: " .. S(UnitName(SOFT)) .. ", exists " .. tostring(UnitExists(SOFT))
+				.. ", object " .. tostring(Hidden.IsObject(SOFT)) .. ", guid " .. S(UnitGUID and UnitGUID(SOFT)))
+			local cv = {}
+			for _, name in ipairs({ "SoftTargetInteract", "SoftTargetIconGameObject", GATE_CVAR,
+				"SoftTargetInteractRange", "SoftTargetInteractOnlyInRange" }) do
+				cv[#cv + 1] = name:gsub("SoftTarget", "") .. "=" .. tostring(GetCV(name))
+			end
+			Out("cvars: " .. table.concat(cv, " "))
+			Out("items option " .. tostring(ObjectsOn()) .. ", plate " .. tostring(UsablePlate(SOFT) ~= nil)
+				.. ", icon " .. tostring(icons[SOFT] ~= nil and icons[SOFT]:IsShown()))
+			if Hidden.Exists(SOFT) then
+				local state, title, progress = ByTooltipInfo(SOFT)
+				Out("tooltip: " .. S(state) .. ", " .. S(title) .. ", " .. S(progress))
+				local isQuest, kind, p = IsQuestObject(SOFT)
+				Out(string.format("result: quest %s, kind %s, progress %s", S(isQuest), S(kind), S(p)))
+			else
+				Out("no object in front of you: walk up to the quest item and face it, then /cqi why")
+			end
+			return
+		end
 		local ok, related = pcall(C_QuestLog.UnitIsRelatedToActiveQuest, "target")
 		Out("related to a quest (game): " .. tostring(ok and related))
 		local data = C_TooltipInfo and C_TooltipInfo.GetUnit and C_TooltipInfo.GetUnit("target")

@@ -147,6 +147,7 @@ try("slash open", env.SlashCmdList.CSCODERQUESTINDICATOR, "")
 try("slash setup", env.SlashCmdList.CSCODERQUESTINDICATOR, "setup")
 try("slash news", env.SlashCmdList.CSCODERQUESTINDICATOR, "news")
 try("slash debug", env.SlashCmdList.CSCODERQUESTINDICATOR, "debug")
+try("slash why", env.SlashCmdList.CSCODERQUESTINDICATOR, "why")
 -- The addon must not wrap the game's error handler (it tainted every error, endless in battlegrounds).
 print("error handler wrapped:", rawget(env, "_handler") ~= nil)
 print("setup seen:", env.CSCoderQuestIndicatorDB.setupSeen["Tester - Realm"])

@@ -174,7 +174,7 @@ live in game after `/reload`. Second dev PC (notebook, set up 2026-11-11): sourc
   `f.questLevel`. `PLAYER_LEVEL_UP` restyles (`ApplyLook` after 1 s). Mobs marked without a known
   quest get no level. Behavior section (COL1, under Hide while fighting) and the setup guide's new
   page 4 "Combat and warnings" (`WIZ_EXTRA_*`, both options; "What to show" is back to 5 checks).
-- **Bag for loot quests** (`lootIcon`, OFF by default, `lootStyle` = "loot/bag_*"; asked on CurseForge by D_Frankz, "like Questie", built 2026-12-16):
+- **Bag on loot mobs** (renamed from "Bag for loot quests" on 2026-12-19: it never applies to objects on the ground; `lootIcon`, OFF by default, `lootStyle` = "loot/bag_*"; asked on CurseForge by D_Frankz, "like Questie", built 2026-12-16):
   mobs whose open objective asks for an item show a bag instead of the icon (mobs only, not quest objects).
   The quest log scan keeps unfinished `objective.type == "item"` objectives in `questLog.lootKeys` by
   `questLog.Key` (lower case, no count/punctuation: the tooltip's "- 0/5 Wolf Hide" meets the log's "Wolf Hide: 0/5");
